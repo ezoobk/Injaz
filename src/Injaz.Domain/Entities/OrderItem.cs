@@ -1,0 +1,13 @@
+using Injaz.Domain.Common;
+
+namespace Injaz.Domain.Entities;
+
+public class OrderItem : SoftDeleteEntity 
+{
+    public long OrderId { get; set; }
+    public Order Order { get; set; }
+    public long CompanyServiceId { get; set; }
+    public CompanyService CompanyService { get; set; }
+    public int Quantity { get; set; }
+    public decimal Price { get; set; } 
+}
