@@ -6,6 +6,7 @@ public class OrderItem : SoftDeleteEntity
 {
     public long OrderId { get; set; }
     public Order Order { get; set; }
+    public long CompanyId { get; set; }
     public long CompanyServiceId { get; set; }
     public CompanyService CompanyService { get; set; }
     public int Quantity { get; set; }

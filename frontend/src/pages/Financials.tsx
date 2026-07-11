@@ -479,7 +479,9 @@ const Financials: React.FC = () => {
                                                 {log.referenceNumber || `BAT-${log.id}`}
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
-                                                {new Date(log.createdAt).toLocaleDateString()}
+                                                <span dir="ltr">
+                                                    {new Date(log.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                                                </span>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 font-bold">
                                                 ${log.totalAmount?.toFixed(2)}

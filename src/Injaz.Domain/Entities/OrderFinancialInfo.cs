@@ -6,6 +6,7 @@ namespace Injaz.Domain.Entities;
 public class OrderFinancialInfo : SoftDeleteEntity 
 {
     public long OrderId { get; set; }
+    public Order Order { get; set; }
     public decimal ServiceFee { get; set; }
     public decimal? ExtraFees { get; set; }
     public decimal? CollectedAmount { get; set; }

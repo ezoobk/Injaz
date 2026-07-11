@@ -17,6 +17,8 @@ public class InjazDbContext : DbContext
         _currentUserService = currentUserService;
     }
 
+    private long? CurrentCompanyId => _currentUserService?.CompanyId;
+
     public DbSet<Company> Companies { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<City> Cities { get; set; }
@@ -76,13 +78,14 @@ public class InjazDbContext : DbContext
 
         // Global Query Filters
         modelBuilder.Entity<Company>().HasQueryFilter(e => !e.IsDeleted);
-        modelBuilder.Entity<User>().HasQueryFilter(e => !e.IsDeleted);
-        modelBuilder.Entity<CompanyService>().HasQueryFilter(e => !e.IsDeleted);
-        modelBuilder.Entity<Order>().HasQueryFilter(e => !e.IsDeleted);
-        modelBuilder.Entity<OrderItem>().HasQueryFilter(e => !e.IsDeleted);
-        modelBuilder.Entity<OrderEmployee>().HasQueryFilter(e => !e.IsDeleted);
-        modelBuilder.Entity<Employee>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<User>().HasQueryFilter(e => !e.IsDeleted && (CurrentCompanyId == null || e.CompanyId == CurrentCompanyId || e.CompanyId == null));
+        modelBuilder.Entity<CompanyService>().HasQueryFilter(e => !e.IsDeleted && (CurrentCompanyId == null || e.CompanyId == CurrentCompanyId));
+        modelBuilder.Entity<Order>().HasQueryFilter(e => !e.IsDeleted && (CurrentCompanyId == null || e.CompanyId == CurrentCompanyId));
+        modelBuilder.Entity<OrderItem>().HasQueryFilter(e => !e.IsDeleted && (CurrentCompanyId == null || e.CompanyId == CurrentCompanyId));
+        modelBuilder.Entity<OrderEmployee>().HasQueryFilter(e => !e.IsDeleted && (CurrentCompanyId == null || e.CompanyId == CurrentCompanyId));
+        modelBuilder.Entity<Employee>().HasQueryFilter(e => !e.IsDeleted && (CurrentCompanyId == null || e.CompanyId == CurrentCompanyId));
         modelBuilder.Entity<Driver>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<OrderFinancialInfo>().HasQueryFilter(e => !e.IsDeleted && (CurrentCompanyId == null || e.CompanyId == CurrentCompanyId));
 
         modelBuilder.Entity<OrderFinancialInfo>()
             .HasOne(f => f.TenantSettlementBatch)
@@ -97,7 +100,7 @@ public class InjazDbContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         // Apply SoftDelete filter to the new entity
-        modelBuilder.Entity<SettlementBatch>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<SettlementBatch>().HasQueryFilter(e => !e.IsDeleted && (CurrentCompanyId == null || (e.EntityType == "Tenant" && e.EntityId == CurrentCompanyId)));
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

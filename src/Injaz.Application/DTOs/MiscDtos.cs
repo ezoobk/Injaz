@@ -48,7 +48,7 @@ public class OrderQueryParameters
     public int PageNumber { get; set; } = 1;
     public int PageSize { get; set; } = 10;
     public string? SearchTerm { get; set; }
-    public Injaz.Domain.Enums.OrderStatus? Status { get; set; }
+    public string? Status { get; set; }
 }
 
 public class PagedResult<T>

@@ -51,6 +51,7 @@ public class OrderService : IOrderService
             Status = OrderStatus.Pending,
             OrderItems = dto.Items.Select(i => new OrderItem 
             {
+                CompanyId = dto.CompanyId,
                 CompanyServiceId = i.CompanyServiceId,
                 Quantity = i.Quantity,
                 Price = i.Price

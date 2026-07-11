@@ -47,9 +47,12 @@ public class OrderRepository : IOrderRepository
             .Include(o => o.OrderItems).ThenInclude(oi => oi.CompanyService)
             .Where(o => o.CompanyId == companyId);
         
-        if (queryParams.Status.HasValue)
+        if (!string.IsNullOrWhiteSpace(queryParams.Status) && queryParams.Status != "All")
         {
-            query = query.Where(o => o.Status == queryParams.Status.Value);
+            if (Enum.TryParse<OrderStatus>(queryParams.Status, true, out var parsedStatus))
+            {
+                query = query.Where(o => o.Status == parsedStatus);
+            }
         }
 
         if (!string.IsNullOrEmpty(queryParams.SearchTerm))
@@ -78,9 +81,12 @@ public class OrderRepository : IOrderRepository
             .Include(o => o.OrderItems).ThenInclude(oi => oi.CompanyService)
             .AsQueryable();
 
-        if (queryParams.Status.HasValue)
+        if (!string.IsNullOrWhiteSpace(queryParams.Status) && queryParams.Status != "All")
         {
-            query = query.Where(o => o.Status == queryParams.Status.Value);
+            if (Enum.TryParse<OrderStatus>(queryParams.Status, true, out var parsedStatus))
+            {
+                query = query.Where(o => o.Status == parsedStatus);
+            }
         }
 
         if (!string.IsNullOrEmpty(queryParams.SearchTerm))

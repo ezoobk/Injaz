@@ -28,7 +28,7 @@ const Orders: React.FC = () => {
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchInput, setSearchInput] = useState('');
-  const [statusFilter, setStatusFilter] = useState<OrderStatus | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>('');
   const [totalPages, setTotalPages] = useState(1);
   
   // Modal state
@@ -388,9 +388,11 @@ const Orders: React.FC = () => {
               </span>
             </div>
             <h4 className="font-semibold text-gray-900 truncate" title={order.customerName}>{order.customerName}</h4>
-            <div className="text-xs text-gray-500 flex items-center">
+            <div className="text-xs text-gray-500 flex items-center gap-1">
               <Calendar size={14} className="me-1.5 text-gray-400" />
-              <div dir="ltr" className="inline-block text-start">{new Date(order.serviceStartsAt).toLocaleString()}</div>
+              <span dir="ltr">
+                {new Date(order.serviceStartsAt).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })}
+              </span>
             </div>
             {order.latitude != null && order.longitude != null && (
               <div className="flex items-center mt-1.5">
@@ -442,7 +444,7 @@ const Orders: React.FC = () => {
         {columnOrders.length > 4 && (
           <button
             onClick={() => {
-              setStatusFilter(statusVal);
+              setStatusFilter(statusVal.toString());
               setViewMode('schedule');
             }}
             className="w-full py-2 mt-2 text-xs font-semibold text-purple-600 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors border border-purple-100"
@@ -465,7 +467,7 @@ const Orders: React.FC = () => {
         <div className="flex items-center space-x-4">
           <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
             <button
-              onClick={() => { setViewMode('kanban'); setStatusFilter(null); }}
+              onClick={() => { setViewMode('kanban'); setStatusFilter(''); }}
               className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-colors ${viewMode === 'kanban' ? 'bg-white text-purple-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
             >
               {t('boardView')}
@@ -515,9 +517,9 @@ const Orders: React.FC = () => {
                 />
               </div>
               <select
-                value={statusFilter || ''}
+                value={statusFilter}
                 onChange={e => {
-                  setStatusFilter(e.target.value ? Number(e.target.value) as OrderStatus : null);
+                  setStatusFilter(e.target.value);
                   setPage(1);
                 }}
                 className="px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 min-w-[160px]"
@@ -568,7 +570,11 @@ const Orders: React.FC = () => {
                           </a>
                         )}
                       </td>
-                      <td className="p-4 text-sm text-slate-600"><div dir="ltr" className="inline-block text-start">{new Date(order.serviceStartsAt).toLocaleString()}</div></td>
+                      <td className="p-4 text-sm text-slate-600">
+                        <span dir="ltr">
+                          {new Date(order.serviceStartsAt).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })}
+                        </span>
+                      </td>
                       <td className="p-4">
                          <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${getStatusColor(order.status)}`}>
                            {t((Object.keys(OrderStatus).find(key => OrderStatus[key as keyof typeof OrderStatus] === order.status) || '').toLowerCase())}

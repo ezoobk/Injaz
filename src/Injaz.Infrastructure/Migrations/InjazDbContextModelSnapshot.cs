@@ -513,6 +513,8 @@ namespace Injaz.Infrastructure.Migrations
 
                     b.HasIndex("DriverSettlementBatchId");
 
+                    b.HasIndex("OrderId");
+
                     b.HasIndex("TenantSettlementBatchId");
 
                     b.ToTable("OrderFinancialInfos");
@@ -525,6 +527,9 @@ namespace Injaz.Infrastructure.Migrations
                         .HasColumnType("bigint");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CompanyId")
+                        .HasColumnType("bigint");
 
                     b.Property<long>("CompanyServiceId")
                         .HasColumnType("bigint");
@@ -720,12 +725,20 @@ namespace Injaz.Infrastructure.Migrations
                         .HasForeignKey("DriverSettlementBatchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Injaz.Domain.Entities.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Injaz.Domain.Entities.SettlementBatch", "TenantSettlementBatch")
                         .WithMany("TenantFinancialRecords")
                         .HasForeignKey("TenantSettlementBatchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("DriverSettlementBatch");
+
+                    b.Navigation("Order");
 
                     b.Navigation("TenantSettlementBatch");
                 });

@@ -30,7 +30,7 @@ const GlobalOrders: React.FC = () => {
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchInput, setSearchInput] = useState('');
-  const [statusFilter, setStatusFilter] = useState<OrderStatus | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>('');
   const [totalPages, setTotalPages] = useState(1);
 
   // Modal State
@@ -474,7 +474,7 @@ const GlobalOrders: React.FC = () => {
         {columnOrders.length > 4 && (
           <button
             onClick={() => {
-              setStatusFilter(statusVal);
+              setStatusFilter(statusVal.toString());
               setViewMode('schedule');
             }}
             className="w-full py-2 mt-2 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors border border-indigo-100"
@@ -499,7 +499,7 @@ const GlobalOrders: React.FC = () => {
         <div className="flex items-center space-x-4">
           <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
             <button
-              onClick={() => { setViewMode('kanban'); setStatusFilter(null); }}
+              onClick={() => { setViewMode('kanban'); setStatusFilter(''); }}
               className={`px-3 py-1.5 text-sm font-semibold rounded-md transition-colors ${viewMode === 'kanban' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
             >
               {t('boardView')}
@@ -543,9 +543,9 @@ const GlobalOrders: React.FC = () => {
                 />
               </div>
               <select
-                value={statusFilter || ''}
+                value={statusFilter}
                 onChange={e => {
-                  setStatusFilter(e.target.value ? Number(e.target.value) as OrderStatus : null);
+                  setStatusFilter(e.target.value);
                   setPage(1);
                 }}
                 className="px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[160px]"

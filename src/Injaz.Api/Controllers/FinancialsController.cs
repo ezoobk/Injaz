@@ -540,21 +540,16 @@ public class FinancialsController : ControllerBase
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> BatchSettleDriver([FromBody] BatchSettleDto dto)
     {
-        var records = await _dbContext.OrderFinancialInfos
+        var settledData = await _dbContext.OrderFinancialInfos
+            .Include(f => f.Order)
+                .ThenInclude(o => o.OrderItems)
+                    .ThenInclude(oi => oi.CompanyService)
+            .Include(f => f.Order)
+                .ThenInclude(o => o.OrderEmployees)
+                    .ThenInclude(oe => oe.Employee)
             .Where(f => dto.FinancialRecordIds.Contains(f.Id))
+            .AsSplitQuery()
             .ToListAsync();
-
-        var settledData = await (from f in _dbContext.OrderFinancialInfos
-            join o in _dbContext.Orders.Include(o => o.OrderItems).ThenInclude(oi => oi.CompanyService) on f.OrderId equals o.Id
-            where dto.FinancialRecordIds.Contains(f.Id)
-            select new {
-                Financial = f,
-                Order = o,
-                Employees = (from oe in _dbContext.OrderEmployees
-                             join e in _dbContext.Employees on oe.EmployeeId equals e.Id
-                             where oe.OrderId == o.Id
-                             select e).ToList()
-            }).ToListAsync();
 
         var firstData = settledData.FirstOrDefault();
         string driverName = "Unknown Driver";
@@ -570,11 +565,11 @@ public class FinancialsController : ControllerBase
         }
 
         decimal totalAmount = settledData.Sum(r => {
-            decimal adj = r.Financial.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Addition ? r.Financial.ExtraFeeAmount :
-                          r.Financial.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Deduction ? -r.Financial.ExtraFeeAmount : 0;
-            decimal baseExpected = r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? r.Financial.ServiceFee : (r.Financial.ServiceFee + r.Financial.DeliveryFee);
+            decimal adj = r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Addition ? r.ExtraFeeAmount :
+                          r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Deduction ? -r.ExtraFeeAmount : 0;
+            decimal baseExpected = r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? r.ServiceFee : (r.ServiceFee + r.DeliveryFee);
             decimal finalCollected = baseExpected + adj;
-            return finalCollected - r.Financial.DeliveryFee; // DriverDebt
+            return finalCollected - r.DeliveryFee; // DriverDebt
         });
 
         var today = DateTime.UtcNow.Date;
@@ -596,7 +591,7 @@ public class FinancialsController : ControllerBase
         _dbContext.SettlementBatches.Add(batch);
         await _dbContext.SaveChangesAsync();
 
-        foreach(var record in records)
+        foreach(var record in settledData)
         {
             record.IsDriverPaid = true;
             record.DriverSettlementBatchId = batch.Id;
@@ -611,9 +606,9 @@ public class FinancialsController : ControllerBase
             Type = "Driver",
             TotalAmountSettled = totalAmount,
             Items = settledData.Select(r => {
-                decimal adj = r.Financial.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Addition ? r.Financial.ExtraFeeAmount :
-                              r.Financial.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Deduction ? -r.Financial.ExtraFeeAmount : 0;
-                decimal baseExpected = r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? r.Financial.ServiceFee : (r.Financial.ServiceFee + r.Financial.DeliveryFee);
+                decimal adj = r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Addition ? r.ExtraFeeAmount :
+                              r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Deduction ? -r.ExtraFeeAmount : 0;
+                decimal baseExpected = r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? r.ServiceFee : (r.ServiceFee + r.DeliveryFee);
                 decimal finalCollected = baseExpected + adj;
                 return new ReceiptItemDto
                 {
@@ -621,16 +616,16 @@ public class FinancialsController : ControllerBase
                     CustomerName = r.Order?.CustomerName ?? "",
                     CustomerPhone = r.Order?.CustomerPhone ?? "",
                     ServicesRequested = r.Order?.OrderItems != null ? string.Join(", ", r.Order.OrderItems.Where(oi => oi.CompanyService != null).Select(oi => oi.CompanyService.ServiceName)) : "",
-                    ServiceFee = r.Financial.ServiceFee,
-                    DeliveryFee = r.Financial.DeliveryFee,
-                    Commission = r.Financial.Commission,
+                    ServiceFee = r.ServiceFee,
+                    DeliveryFee = r.DeliveryFee,
+                    Commission = r.Commission,
                     CollectedAmount = finalCollected,
-                    TotalCalculated = finalCollected - r.Financial.DeliveryFee, // DriverDebt
-                    AssignedEmployees = r.Employees != null 
-                        ? string.Join(", ", r.Employees.Select(e => $"{e.FirstName} {e.LastName}".Trim()))
+                    TotalCalculated = finalCollected - r.DeliveryFee, // DriverDebt
+                    AssignedEmployees = r.Order?.OrderEmployees != null 
+                        ? string.Join(", ", r.Order.OrderEmployees.Where(oe => oe.Employee != null).Select(oe => $"{oe.Employee.FirstName} {oe.Employee.LastName}".Trim()))
                         : "",
-                    ExtraFeeAmount = r.Financial.ExtraFeeAmount,
-                    ExtraFeeType = r.Financial.ExtraFeeType
+                    ExtraFeeAmount = r.ExtraFeeAmount,
+                    ExtraFeeType = r.ExtraFeeType
                 };
             }).ToList()
         };
@@ -642,37 +637,32 @@ public class FinancialsController : ControllerBase
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> BatchSettleTenant([FromBody] BatchSettleDto dto)
     {
-        var records = await _dbContext.OrderFinancialInfos
+        var settledData = await _dbContext.OrderFinancialInfos
+            .Include(f => f.Order)
+                .ThenInclude(o => o.OrderItems)
+                    .ThenInclude(oi => oi.CompanyService)
+            .Include(f => f.Order)
+                .ThenInclude(o => o.OrderEmployees)
+                    .ThenInclude(oe => oe.Employee)
             .Where(f => dto.FinancialRecordIds.Contains(f.Id))
+            .AsSplitQuery()
             .ToListAsync();
-
-        var settledData = await (from f in _dbContext.OrderFinancialInfos
-            join o in _dbContext.Orders.Include(o => o.OrderItems).ThenInclude(oi => oi.CompanyService) on f.OrderId equals o.Id
-            where dto.FinancialRecordIds.Contains(f.Id)
-            select new {
-                Financial = f,
-                Order = o,
-                Employees = (from oe in _dbContext.OrderEmployees
-                             join e in _dbContext.Employees on oe.EmployeeId equals e.Id
-                             where oe.OrderId == o.Id
-                             select e).ToList()
-            }).ToListAsync();
 
         var firstData = settledData.FirstOrDefault();
         string companyName = "Unknown Company";
         long entityId = 0;
         if (firstData != null)
         {
-            entityId = firstData.Financial.CompanyId;
+            entityId = firstData.CompanyId;
             var company = await _dbContext.Companies.FirstOrDefaultAsync(c => c.Id == entityId);
             if (company != null) companyName = company.Name;
         }
 
         decimal totalAmount = settledData.Sum(r => {
-            decimal adj = r.Financial.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Addition ? r.Financial.ExtraFeeAmount :
-                          r.Financial.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Deduction ? -r.Financial.ExtraFeeAmount : 0;
-            decimal tenantNet = (r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? (r.Financial.ServiceFee - r.Financial.DeliveryFee) : r.Financial.ServiceFee) 
-                                - r.Financial.Commission + adj;
+            decimal adj = r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Addition ? r.ExtraFeeAmount :
+                          r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Deduction ? -r.ExtraFeeAmount : 0;
+            decimal tenantNet = (r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? (r.ServiceFee - r.DeliveryFee) : r.ServiceFee) 
+                                - r.Commission + adj;
             return tenantNet;
         });
 
@@ -695,7 +685,7 @@ public class FinancialsController : ControllerBase
         _dbContext.SettlementBatches.Add(batch);
         await _dbContext.SaveChangesAsync();
 
-        foreach(var record in records)
+        foreach(var record in settledData)
         {
             record.IsCompanyPaid = true;
             record.TenantSettlementBatchId = batch.Id;
@@ -710,12 +700,12 @@ public class FinancialsController : ControllerBase
             Type = "Tenant",
             TotalAmountSettled = totalAmount,
             Items = settledData.Select(r => {
-                decimal adj = r.Financial.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Addition ? r.Financial.ExtraFeeAmount :
-                              r.Financial.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Deduction ? -r.Financial.ExtraFeeAmount : 0;
-                decimal baseExpected = r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? r.Financial.ServiceFee : (r.Financial.ServiceFee + r.Financial.DeliveryFee);
+                decimal adj = r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Addition ? r.ExtraFeeAmount :
+                              r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Deduction ? -r.ExtraFeeAmount : 0;
+                decimal baseExpected = r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? r.ServiceFee : (r.ServiceFee + r.DeliveryFee);
                 decimal finalCollected = baseExpected + adj;
-                decimal tenantNet = (r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? (r.Financial.ServiceFee - r.Financial.DeliveryFee) : r.Financial.ServiceFee) 
-                                    - r.Financial.Commission + adj;
+                decimal tenantNet = (r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? (r.ServiceFee - r.DeliveryFee) : r.ServiceFee) 
+                                    - r.Commission + adj;
                 
                 return new ReceiptItemDto
                 {
@@ -723,16 +713,16 @@ public class FinancialsController : ControllerBase
                     CustomerName = r.Order?.CustomerName ?? "",
                     CustomerPhone = r.Order?.CustomerPhone ?? "",
                     ServicesRequested = r.Order?.OrderItems != null ? string.Join(", ", r.Order.OrderItems.Where(oi => oi.CompanyService != null).Select(oi => oi.CompanyService.ServiceName)) : "",
-                    ServiceFee = r.Financial.ServiceFee,
-                    DeliveryFee = r.Financial.DeliveryFee,
-                    Commission = r.Financial.Commission,
+                    ServiceFee = r.ServiceFee,
+                    DeliveryFee = r.DeliveryFee,
+                    Commission = r.Commission,
                     CollectedAmount = finalCollected,
                     TotalCalculated = tenantNet,
-                    AssignedEmployees = r.Employees != null 
-                        ? string.Join(", ", r.Employees.Select(e => $"{e.FirstName} {e.LastName}".Trim()))
+                    AssignedEmployees = r.Order?.OrderEmployees != null 
+                        ? string.Join(", ", r.Order.OrderEmployees.Where(oe => oe.Employee != null).Select(oe => $"{oe.Employee.FirstName} {oe.Employee.LastName}".Trim()))
                         : "",
-                    ExtraFeeAmount = r.Financial.ExtraFeeAmount,
-                    ExtraFeeType = r.Financial.ExtraFeeType
+                    ExtraFeeAmount = r.ExtraFeeAmount,
+                    ExtraFeeType = r.ExtraFeeType
                 };
             }).ToList()
         };
