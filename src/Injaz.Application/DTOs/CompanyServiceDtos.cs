@@ -6,8 +6,8 @@ public class CompanyServiceDto
 {
     public long Id { get; set; }
     public long CompanyId { get; set; }
-    public string ServiceName { get; set; }
-    public string Description { get; set; }
+    public required string ServiceName { get; set; }
+    public required string Description { get; set; }
     public decimal Price { get; set; }
     public PriceType PriceType { get; set; } 
     public bool IsActive { get; set; }
@@ -15,8 +15,8 @@ public class CompanyServiceDto
 
 public class CreateCompanyServiceDto
 {
-    public string ServiceName { get; set; }
-    public string Description { get; set; }
+    public required string ServiceName { get; set; }
+    public required string Description { get; set; }
     public decimal Price { get; set; }
     public PriceType PriceType { get; set; } 
     public bool IsActive { get; set; }
@@ -24,8 +24,8 @@ public class CreateCompanyServiceDto
 
 public class UpdateCompanyServiceDto
 {
-    public string ServiceName { get; set; }
-    public string Description { get; set; }
+    public required string ServiceName { get; set; }
+    public required string Description { get; set; }
     public decimal Price { get; set; }
     public PriceType PriceType { get; set; } 
     public bool IsActive { get; set; }

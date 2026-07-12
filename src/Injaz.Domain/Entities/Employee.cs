@@ -5,11 +5,11 @@ namespace Injaz.Domain.Entities;
 
 public class Employee : SoftDeleteEntity 
 {
-    public string EmployeeCode { get; set; }
-    public string FirstName { get; set; }
-    public string LastName { get; set; }
-    public string PhoneNumber { get; set; } 
-    public string EmployeeAddressUrl { get; set; }
+    public required string EmployeeCode { get; set; }
+    public required string FirstName { get; set; }
+    public required string LastName { get; set; }
+    public required string PhoneNumber { get; set; } 
+    public required string EmployeeAddressUrl { get; set; }
     public DateTime StartedAt { get; set; }
     public bool IsActive { get; set; }
     public bool PermitActive { get; set; }

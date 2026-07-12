@@ -12,7 +12,7 @@ public class DashboardStatsDto
 
 public class ChartDataDto
 {
-    public string Label { get; set; } = string.Empty;
+    public required string Label { get; set; }
     public int Value { get; set; }
 }
 

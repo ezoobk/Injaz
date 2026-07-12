@@ -10,7 +10,7 @@ namespace Injaz.Application.Services;
 
 public interface IEmployeeService
 {
-    Task<EmployeeDto> GetByIdAsync(long id);
+    Task<EmployeeDto?> GetByIdAsync(long id);
     Task<IEnumerable<EmployeeDto>> GetByCompanyIdAsync(long companyId);
     Task<EmployeeDto> CreateAsync(long companyId, CreateEmployeeDto dto);
     Task<EmployeeDto> UpdateAsync(long id, UpdateEmployeeDto dto);
@@ -28,7 +28,7 @@ public class EmployeeService : IEmployeeService
         _companyRepository = companyRepository;
     }
 
-    public async Task<EmployeeDto> GetByIdAsync(long id)
+    public async Task<EmployeeDto?> GetByIdAsync(long id)
     {
         var employee = await _repository.GetByIdAsync(id);
         return employee == null ? null : MapToDto(employee);

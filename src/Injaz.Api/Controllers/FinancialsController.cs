@@ -143,7 +143,7 @@ public class FinancialsController : ControllerBase
                               group f by new { o.DriverId, u.FullName } into g
                               select new 
                               {
-                                  DriverId = g.Key.DriverId.Value,
+                                  DriverId = g.Key.DriverId.GetValueOrDefault(),
                                   DriverName = g.Key.FullName,
                                   UnsettledCount = g.Count(),
                                   TotalAmount = g.Sum(x => (x.CollectedAmount ?? 0) - x.DeliveryFee)
@@ -554,9 +554,10 @@ public class FinancialsController : ControllerBase
         var firstData = settledData.FirstOrDefault();
         string driverName = "Unknown Driver";
         long entityId = 0;
-        if (firstData?.Order?.DriverId != null)
+        var driverId = firstData?.Order?.DriverId;
+        if (driverId.HasValue)
         {
-            entityId = firstData.Order.DriverId.Value;
+            entityId = driverId.Value;
             var driverAndUser = await (from d in _dbContext.Drivers
                                        join u in _dbContext.Users on d.UserId equals u.Id
                                        where d.Id == entityId
@@ -567,7 +568,7 @@ public class FinancialsController : ControllerBase
         decimal totalAmount = settledData.Sum(r => {
             decimal adj = r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Addition ? r.ExtraFeeAmount :
                           r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Deduction ? -r.ExtraFeeAmount : 0;
-            decimal baseExpected = r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? r.ServiceFee : (r.ServiceFee + r.DeliveryFee);
+            decimal baseExpected = r.Order?.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? r.ServiceFee : (r.ServiceFee + r.DeliveryFee);
             decimal finalCollected = baseExpected + adj;
             return finalCollected - r.DeliveryFee; // DriverDebt
         });
@@ -608,7 +609,7 @@ public class FinancialsController : ControllerBase
             Items = settledData.Select(r => {
                 decimal adj = r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Addition ? r.ExtraFeeAmount :
                               r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Deduction ? -r.ExtraFeeAmount : 0;
-                decimal baseExpected = r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? r.ServiceFee : (r.ServiceFee + r.DeliveryFee);
+                decimal baseExpected = r.Order?.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? r.ServiceFee : (r.ServiceFee + r.DeliveryFee);
                 decimal finalCollected = baseExpected + adj;
                 return new ReceiptItemDto
                 {
@@ -661,7 +662,7 @@ public class FinancialsController : ControllerBase
         decimal totalAmount = settledData.Sum(r => {
             decimal adj = r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Addition ? r.ExtraFeeAmount :
                           r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Deduction ? -r.ExtraFeeAmount : 0;
-            decimal tenantNet = (r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? (r.ServiceFee - r.DeliveryFee) : r.ServiceFee) 
+            decimal tenantNet = (r.Order?.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? (r.ServiceFee - r.DeliveryFee) : r.ServiceFee) 
                                 - r.Commission + adj;
             return tenantNet;
         });
@@ -702,9 +703,9 @@ public class FinancialsController : ControllerBase
             Items = settledData.Select(r => {
                 decimal adj = r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Addition ? r.ExtraFeeAmount :
                               r.ExtraFeeType == Injaz.Domain.Enums.FinancialAdjustmentType.Deduction ? -r.ExtraFeeAmount : 0;
-                decimal baseExpected = r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? r.ServiceFee : (r.ServiceFee + r.DeliveryFee);
+                decimal baseExpected = r.Order?.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? r.ServiceFee : (r.ServiceFee + r.DeliveryFee);
                 decimal finalCollected = baseExpected + adj;
-                decimal tenantNet = (r.Order.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? (r.ServiceFee - r.DeliveryFee) : r.ServiceFee) 
+                decimal tenantNet = (r.Order?.DeliveryFeeStrategy == Injaz.Domain.Enums.DeliveryFeeStrategy.IncludedInServicePrice ? (r.ServiceFee - r.DeliveryFee) : r.ServiceFee) 
                                     - r.Commission + adj;
                 
                 return new ReceiptItemDto

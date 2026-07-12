@@ -16,7 +16,7 @@ public class DriverRepository : IDriverRepository
         _dbContext = dbContext;
     }
 
-    public async Task<Driver> GetByIdAsync(long id)
+    public async Task<Driver?> GetByIdAsync(long id)
     {
         return await _dbContext.Drivers.FindAsync(id);
     }

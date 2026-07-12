@@ -88,8 +88,7 @@ public class OrdersController : ControllerBase
         {
             var userId = _currentUserService.UserId;
             var myDriver = _dbContext.Drivers.FirstOrDefault(d => d.UserId == userId);
-            var dbOrder = await _dbContext.Orders.FindAsync(id);
-            if (myDriver == null || dbOrder.DriverId != myDriver.Id) return Forbid();
+            if (myDriver == null || order.DriverId != myDriver.Id) return Forbid();
         }
         else if (_currentUserService.Role != "SuperAdmin" && _currentUserService.CompanyId != order.CompanyId) return Forbid();
 
@@ -117,8 +116,7 @@ public class OrdersController : ControllerBase
         {
             var userId = _currentUserService.UserId;
             var myDriver = _dbContext.Drivers.FirstOrDefault(d => d.UserId == userId);
-            var dbOrder = await _dbContext.Orders.FindAsync(id);
-            if (myDriver == null || dbOrder.DriverId != myDriver.Id) return Forbid();
+            if (myDriver == null || order.DriverId != myDriver.Id) return Forbid();
         }
         else if (_currentUserService.Role != "SuperAdmin" && _currentUserService.CompanyId != order.CompanyId) return Forbid();
 
@@ -237,8 +235,7 @@ public class OrdersController : ControllerBase
         {
             var userId = _currentUserService.UserId;
             var myDriver = _dbContext.Drivers.FirstOrDefault(d => d.UserId == userId);
-            var dbOrder = await _dbContext.Orders.FindAsync(id);
-            if (myDriver == null || dbOrder.DriverId != myDriver.Id) return Forbid();
+            if (myDriver == null || order.DriverId != myDriver.Id) return Forbid();
         }
         else if (_currentUserService.Role != "SuperAdmin" && _currentUserService.CompanyId != order.CompanyId) return Forbid();
 

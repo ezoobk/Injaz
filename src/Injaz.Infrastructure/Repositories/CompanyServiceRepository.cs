@@ -17,7 +17,7 @@ public class CompanyServiceRepository : ICompanyServiceRepository
         _dbContext = dbContext;
     }
 
-    public async Task<CompanyService> GetByIdAsync(long id)
+    public async Task<CompanyService?> GetByIdAsync(long id)
     {
         return await _dbContext.CompanyServices.FindAsync(id);
     }

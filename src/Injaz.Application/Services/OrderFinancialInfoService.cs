@@ -8,7 +8,7 @@ namespace Injaz.Application.Services;
 
 public interface IOrderFinancialInfoService
 {
-    Task<OrderFinancialInfoDto> GetByOrderIdAsync(long orderId);
+    Task<OrderFinancialInfoDto?> GetByOrderIdAsync(long orderId);
     Task<OrderFinancialInfoDto> CreateAsync(long orderId, long companyId, CreateOrderFinancialInfoDto dto);
 }
 
@@ -21,7 +21,7 @@ public class OrderFinancialInfoService : IOrderFinancialInfoService
         _repository = repository;
     }
 
-    public async Task<OrderFinancialInfoDto> GetByOrderIdAsync(long orderId)
+    public async Task<OrderFinancialInfoDto?> GetByOrderIdAsync(long orderId)
     {
         var info = await _repository.GetByOrderIdAsync(orderId);
         return info == null ? null : MapToDto(info);

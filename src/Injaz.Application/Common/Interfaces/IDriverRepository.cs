@@ -6,7 +6,7 @@ namespace Injaz.Application.Common.Interfaces;
 
 public interface IDriverRepository
 {
-    Task<Driver> GetByIdAsync(long id);
+    Task<Driver?> GetByIdAsync(long id);
     Task<IEnumerable<Driver>> GetAllAsync();
     Task<Driver> AddAsync(Driver driver);
     Task UpdateAsync(Driver driver);

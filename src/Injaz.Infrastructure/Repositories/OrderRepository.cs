@@ -19,7 +19,7 @@ public class OrderRepository : IOrderRepository
         _dbContext = dbContext;
     }
 
-    public async Task<Order> GetByIdAsync(long id)
+    public async Task<Order?> GetByIdAsync(long id)
     {
         return await _dbContext.Orders
             .Include(o => o.OrderEmployees).ThenInclude(oe => oe.Employee)

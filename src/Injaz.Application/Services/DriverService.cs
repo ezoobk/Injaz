@@ -10,7 +10,7 @@ namespace Injaz.Application.Services;
 
 public interface IDriverService
 {
-    Task<DriverDto> GetByIdAsync(long id);
+    Task<DriverDto?> GetByIdAsync(long id);
     Task<IEnumerable<DriverDto>> GetAllAsync();
     Task<DriverDto> CreateAsync(CreateDriverDto dto);
     Task<DriverDto> UpdateAsync(long id, UpdateDriverDto dto);
@@ -26,7 +26,7 @@ public class DriverService : IDriverService
         _repository = repository;
     }
 
-    public async Task<DriverDto> GetByIdAsync(long id)
+    public async Task<DriverDto?> GetByIdAsync(long id)
     {
         var driver = await _repository.GetByIdAsync(id);
         return driver == null ? null : MapToDto(driver);

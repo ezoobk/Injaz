@@ -5,8 +5,8 @@ namespace Injaz.Domain.Entities;
 
 public class Company : SoftDeleteEntity 
 {
-    public string Name { get; set; }
-    public string TenantSlug { get; set; } 
+    public required string Name { get; set; }
+    public required string TenantSlug { get; set; } 
     public int AllowedUsers { get; set; }
     public int AllowedEmployees { get; set; }
     public DateTime SubscriptionStartAt { get; set; }

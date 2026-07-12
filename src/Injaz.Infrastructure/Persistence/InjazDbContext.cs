@@ -10,9 +10,9 @@ namespace Injaz.Infrastructure.Persistence;
 
 public class InjazDbContext : DbContext
 {
-    private readonly ICurrentUserService _currentUserService;
+    private readonly ICurrentUserService? _currentUserService;
 
-    public InjazDbContext(DbContextOptions<InjazDbContext> options, ICurrentUserService currentUserService = null) : base(options)
+    public InjazDbContext(DbContextOptions<InjazDbContext> options, ICurrentUserService? currentUserService = null) : base(options)
     {
         _currentUserService = currentUserService;
     }

@@ -6,10 +6,10 @@ namespace Injaz.Domain.Entities
 {
     public class User : SoftDeleteEntity
     {
-        public string Username { get; set; }
-        public string FullName { get; set; }
-        public string Email { get; set; }
-        public string PasswordHash { get; set; }
+        public required string Username { get; set; }
+        public required string FullName { get; set; }
+        public required string Email { get; set; }
+        public required string PasswordHash { get; set; }
         public bool IsActive { get; set; }
         public bool MustChangePassword { get; set; }
         public DateTime? LastLoginAt { get; set; }

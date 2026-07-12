@@ -35,14 +35,14 @@ public class CompanyService : ICompanyService
         return MapToDto(createdCompany);
     }
 
-    public async Task<CompanyDto> GetCompanyByIdAsync(long id)
+    public async Task<CompanyDto?> GetCompanyByIdAsync(long id)
     {
         var company = await _companyRepository.GetByIdAsync(id);
         if (company == null) return null;
         return MapToDto(company);
     }
 
-    public async Task<CompanyDto> GetCompanyBySlugAsync(string slug)
+    public async Task<CompanyDto?> GetCompanyBySlugAsync(string slug)
     {
         var company = await _companyRepository.GetBySlugAsync(slug);
         if (company == null) return null;

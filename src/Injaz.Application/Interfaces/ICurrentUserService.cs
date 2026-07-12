@@ -4,7 +4,7 @@ namespace Injaz.Application.Interfaces
     {
         long? UserId { get; }
         long? CompanyId { get; }
-        string Role { get; }
+        string? Role { get; }
         bool IsAuthenticated { get; }
     }
 }

@@ -17,7 +17,7 @@ public class EmployeeRepository : IEmployeeRepository
         _dbContext = dbContext;
     }
 
-    public async Task<Employee> GetByIdAsync(long id)
+    public async Task<Employee?> GetByIdAsync(long id)
     {
         return await _dbContext.Employees.FindAsync(id);
     }

@@ -5,7 +5,7 @@ namespace Injaz.Application.DTOs;
 public class AssignOrderDto
 {
     public long? DriverId { get; set; }
-    public List<long> EmployeeIds { get; set; }
+    public List<long> EmployeeIds { get; set; } = new();
     public decimal DeliveryFee { get; set; }
     public Injaz.Domain.Enums.DeliveryFeeStrategy DeliveryFeeStrategy { get; set; }
 }
@@ -18,8 +18,8 @@ public class UpdateOrderStatusDto
 
 public class UpdateCompanyDto
 {
-    public string Name { get; set; }
-    public string TenantSlug { get; set; }
+    public required string Name { get; set; }
+    public required string TenantSlug { get; set; }
     public int AllowedUsers { get; set; }
     public int AllowedEmployees { get; set; }
     public System.DateTime SubscriptionStartAt { get; set; }
@@ -53,7 +53,7 @@ public class OrderQueryParameters
 
 public class PagedResult<T>
 {
-    public IEnumerable<T> Items { get; set; }
+    public IEnumerable<T> Items { get; set; } = new List<T>();
     public int TotalCount { get; set; }
     public int TotalPages { get; set; }
     public int CurrentPage { get; set; }

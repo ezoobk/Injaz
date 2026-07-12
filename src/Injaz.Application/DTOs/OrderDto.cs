@@ -6,12 +6,12 @@ namespace Injaz.Application.DTOs;
 public class OrderDto
 {
     public long Id { get; set; }
-    public string OrderCode { get; set; }
+    public required string OrderCode { get; set; }
     public Injaz.Domain.Enums.OrderSource Source { get; set; }
-    public string CustomerName { get; set; }
-    public string CustomerPhone { get; set; }
-    public string CustomerAddress { get; set; }
-    public string CustomerAddressUrl { get; set; }
+    public required string CustomerName { get; set; }
+    public required string CustomerPhone { get; set; }
+    public required string CustomerAddress { get; set; }
+    public required string CustomerAddressUrl { get; set; }
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }
     public long CityId { get; set; }
@@ -23,7 +23,7 @@ public class OrderDto
     public DateTime ServiceStartsAt { get; set; }
     public DateTime ServiceEndsAt { get; set; }
     public DateTime CreatedAt { get; set; }
-    public string Note { get; set; }
+    public required string Note { get; set; }
     public decimal TotalAmount { get; set; }
     public decimal DeliveryFee { get; set; }
     public Injaz.Domain.Enums.DeliveryFeeStrategy DeliveryFeeStrategy { get; set; }

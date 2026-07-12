@@ -81,26 +81,26 @@ public class DriverFinancialKpiDto
 
 public class SettlementReceiptDto
 {
-    public string ReceiptNumber { get; set; } = string.Empty;
+    public required string ReceiptNumber { get; set; }
     public DateTime SettlementDate { get; set; }
-    public string SettledEntityName { get; set; } = string.Empty;
+    public required string SettledEntityName { get; set; }
     public decimal TotalAmountSettled { get; set; }
-    public string Type { get; set; } = string.Empty;
+    public required string Type { get; set; }
     public List<ReceiptItemDto> Items { get; set; } = new();
 }
 
 public class ReceiptItemDto
 {
-    public string OrderCode { get; set; } = string.Empty;
-    public string CustomerName { get; set; } = string.Empty;
-    public string CustomerPhone { get; set; } = string.Empty;
-    public string ServicesRequested { get; set; } = string.Empty;
+    public required string OrderCode { get; set; }
+    public required string CustomerName { get; set; }
+    public required string CustomerPhone { get; set; }
+    public required string ServicesRequested { get; set; }
     public decimal ServiceFee { get; set; }
     public decimal DeliveryFee { get; set; }
     public decimal Commission { get; set; }
     public decimal CollectedAmount { get; set; }
     public decimal TotalCalculated { get; set; }
-    public string AssignedEmployees { get; set; } = string.Empty;
+    public required string AssignedEmployees { get; set; }
     public decimal ExtraFeeAmount { get; set; }
     public Injaz.Domain.Enums.FinancialAdjustmentType ExtraFeeType { get; set; }
 }
@@ -108,7 +108,7 @@ public class ReceiptItemDto
 public class SettlementLogDto
 {
     public long Id { get; set; }
-    public string OrderCode { get; set; } = string.Empty;
+    public required string OrderCode { get; set; }
     public long CompanyId { get; set; }
     public string? CompanyName { get; set; }
     public long? DriverId { get; set; }
@@ -124,20 +124,20 @@ public class SettlementLogDto
     public DateTime? UpdatedAt { get; set; }
     public decimal? CollectedAmount { get; set; }
     public int DeliveryFeeStrategy { get; set; }
-    public string ServicesRequested { get; set; } = string.Empty;
-    public string AssignedEmployees { get; set; } = string.Empty;
+    public required string ServicesRequested { get; set; }
+    public required string AssignedEmployees { get; set; }
 }
 
 public class SettlementBatchDto
 {
     public long Id { get; set; }
-    public string EntityType { get; set; } = string.Empty;
+    public required string EntityType { get; set; }
     public long EntityId { get; set; }
     public decimal TotalAmount { get; set; }
     public string? PaymentMethod { get; set; }
     public string? ProcessedByUserId { get; set; }
     public DateTime CreatedAt { get; set; }
-    public string ReferenceNumber { get; set; } = string.Empty;
+    public required string ReferenceNumber { get; set; }
     public string? EntityName { get; set; }
     public List<ReceiptItemDto> Items { get; set; } = new();
 }

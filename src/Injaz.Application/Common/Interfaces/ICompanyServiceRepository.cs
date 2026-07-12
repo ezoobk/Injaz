@@ -6,7 +6,7 @@ namespace Injaz.Application.Common.Interfaces;
 
 public interface ICompanyServiceRepository
 {
-    Task<CompanyService> GetByIdAsync(long id);
+    Task<CompanyService?> GetByIdAsync(long id);
     Task<IEnumerable<CompanyService>> GetByCompanyIdAsync(long companyId);
     Task<CompanyService> AddAsync(CompanyService companyService);
     Task UpdateAsync(CompanyService companyService);

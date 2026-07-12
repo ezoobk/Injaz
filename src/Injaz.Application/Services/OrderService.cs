@@ -87,7 +87,7 @@ public class OrderService : IOrderService
         return MapToDto(order);
     }
 
-    public async Task<OrderDto> GetOrderByIdAsync(long orderId)
+    public async Task<OrderDto?> GetOrderByIdAsync(long orderId)
     {
         var order = await _orderRepository.GetByIdAsync(orderId);
         return order == null ? null : MapToDto(order);
@@ -141,7 +141,7 @@ public class OrderService : IOrderService
             await _orderRepository.UpdateAsync(updatedOrder);
         }
         
-        return MapToDto(updatedOrder);
+        return updatedOrder == null ? throw new Exception("Order not found") : MapToDto(updatedOrder);
     }
 
     public async Task<OrderDto> AssignCrewAsync(long orderId, List<long> employeeIds, decimal deliveryFee, DeliveryFeeStrategy deliveryFeeStrategy)
@@ -155,7 +155,7 @@ public class OrderService : IOrderService
         
         await _orderRepository.AssignCrewAsync(orderId, employeeIds, order.CompanyId);
         var updatedOrder = await _orderRepository.GetByIdAsync(orderId);
-        return MapToDto(updatedOrder);
+        return updatedOrder == null ? throw new Exception("Order not found") : MapToDto(updatedOrder);
     }
 
     public async Task<OrderDto> OverrideDeliveryAsync(long orderId, decimal deliveryFee, DeliveryFeeStrategy deliveryFeeStrategy)

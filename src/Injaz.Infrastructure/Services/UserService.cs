@@ -55,7 +55,7 @@ public class UserService : IUserService
         };
     }
 
-    public async Task<UserResponseDto> GetUserByIdAsync(long id)
+    public async Task<UserResponseDto?> GetUserByIdAsync(long id)
     {
         var user = await _dbContext.Users.FindAsync(id);
         return user == null ? null : MapToDto(user);

@@ -11,22 +11,22 @@ namespace Injaz.Api.Controllers;
 public class UserProfileDto
 {
     public long Id { get; set; }
-    public string Name { get; set; }
-    public string Email { get; set; }
+    public required string Name { get; set; }
+    public required string Email { get; set; }
     public string? PhoneNumber { get; set; }
-    public string Role { get; set; }
+    public required string Role { get; set; }
 }
 
 public class UpdateProfileDto
 {
-    public string Name { get; set; }
+    public required string Name { get; set; }
     public string? PhoneNumber { get; set; }
 }
 
 public class ChangePasswordDto
 {
-    public string CurrentPassword { get; set; }
-    public string NewPassword { get; set; }
+    public required string CurrentPassword { get; set; }
+    public required string NewPassword { get; set; }
 }
 
 [ApiController]

@@ -8,7 +8,7 @@ namespace Injaz.Application.Common.Interfaces;
 
 public interface IOrderRepository
 {
-    Task<Order> GetByIdAsync(long id);
+    Task<Order?> GetByIdAsync(long id);
     Task<Order> AddAsync(Order order);
     Task UpdateAsync(Order order);
     Task<(IEnumerable<Order> Items, int TotalCount)> GetByCompanyIdAsync(long companyId, Injaz.Application.DTOs.OrderQueryParameters queryParams, DateTime? date = null);

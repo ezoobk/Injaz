@@ -16,12 +16,12 @@ public class CompanyRepository : ICompanyRepository
         _dbContext = dbContext;
     }
 
-    public async Task<Company> GetByIdAsync(long id)
+    public async Task<Company?> GetByIdAsync(long id)
     {
         return await _dbContext.Companies.FindAsync(id);
     }
 
-    public async Task<Company> GetBySlugAsync(string slug)
+    public async Task<Company?> GetBySlugAsync(string slug)
     {
         return await _dbContext.Companies.FirstOrDefaultAsync(c => c.TenantSlug == slug);
     }

@@ -15,7 +15,7 @@ public class OrderFinancialInfoRepository : IOrderFinancialInfoRepository
         _dbContext = dbContext;
     }
 
-    public async Task<OrderFinancialInfo> GetByOrderIdAsync(long orderId)
+    public async Task<OrderFinancialInfo?> GetByOrderIdAsync(long orderId)
     {
         return await _dbContext.OrderFinancialInfos.FirstOrDefaultAsync(x => x.OrderId == orderId);
     }
