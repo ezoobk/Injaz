@@ -105,6 +105,7 @@ public class PublicBookingController : ControllerBase
                 {
                     order.OrderItems.Add(new OrderItem
                     {
+                        CompanyId = company.Id,
                         CompanyServiceId = selection.ServiceId,
                         Quantity = selection.Quantity,
                         Price = service.Price
