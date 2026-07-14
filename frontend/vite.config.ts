@@ -8,10 +8,24 @@ export default defineConfig({
     port: 3000,
     strictPort: true,
     allowedHosts: ["injaz.aminos.net.ly"],
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:5259',
+        changeOrigin: true,
+        secure: false,
+      }
+    }
   },
   preview: {
     port: 3000,
     strictPort: true,
     allowedHosts: ["injaz.aminos.net.ly"],
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:5259',
+        changeOrigin: true,
+        secure: false,
+      }
+    }
   },
 })
