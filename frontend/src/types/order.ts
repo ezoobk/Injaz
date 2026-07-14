@@ -59,6 +59,10 @@ export interface OrderDto {
   deliveryFee: number;
   deliveryFeeStrategy: number;
   items: OrderItemDto[];
+  latitude?: number;
+  longitude?: number;
+  createdAt?: string;
+  collectedAmount?: number;
 }
 
 export interface PagedResult<T> {
@@ -72,5 +76,5 @@ export interface OrderQueryParameters {
   pageNumber?: number;
   pageSize?: number;
   searchTerm?: string;
-  status?: OrderStatus;
+  status?: string;
 }

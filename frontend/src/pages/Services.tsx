@@ -47,7 +47,7 @@ const Services: React.FC = () => {
       setFormData({
         serviceName: service.serviceName,
         description: service.description,
-        priceType: service.priceType,
+        priceType: service.priceType as PriceType,
         price: service.price,
         isActive: service.isActive,
       });
@@ -75,13 +75,13 @@ const Services: React.FC = () => {
 
     try {
       if (editingService) {
-        const payload: UpdateServiceDto = { ...formData };
+        const payload: UpdateServiceDto = { ...formData, priceType: formData.priceType as PriceType };
         await updateService(companyId, editingService.id, payload);
       } else {
         const payload: CreateServiceDto = {
           serviceName: formData.serviceName,
           description: formData.description,
-          priceType: formData.priceType,
+          priceType: formData.priceType as PriceType,
           price: formData.price,
         };
         await createService(companyId, payload);

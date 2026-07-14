@@ -10,7 +10,7 @@ import type { CityDto } from '../api/cities';
 import type { CompanyService } from '../types/service';
 import type { CompanyEmployee } from '../types/employee';
 import { OrderStatus } from '../types/order';
-import type { OrderDto, CreateOrderDto } from '../types/order';
+import type { OrderDto, CreateOrderDto, OrderItemDto } from '../types/order';
 import { Plus, Clock, CheckCircle, Truck, X, Calendar, Info, MapPin, Phone, DollarSign, Users, Search, MoreHorizontal } from 'lucide-react';
 import SlideOver from '../components/SlideOver';
 import { useTranslation } from 'react-i18next';

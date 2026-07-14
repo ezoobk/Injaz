@@ -134,4 +134,4 @@ app.MapHub<OrderHub>("/hubs/orders");
 // Seed Database
 await Injaz.Infrastructure.Persistence.DatabaseSeeder.SeedSuperAdminAsync(app.Services);
 
-app.Run();
+app.Run();// discord : i am in company idont have it

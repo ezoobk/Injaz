@@ -34,6 +34,30 @@ namespace Injaz.Infrastructure.Persistence
                 context.Users.Add(superAdmin);
                 await context.SaveChangesAsync();
             }
+
+            var admin = await context.Users.FirstOrDefaultAsync(u => u.Username == "admin");
+            if (admin == null)
+            {
+                admin = new User
+                {
+                    Username = "admin",
+                    FullName = "Admin User",
+                    Email = "admin@injaz.ly",
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword("123"),
+                    Role = UserRole.SuperAdmin,
+                    IsActive = true,
+                    MustChangePassword = false,
+                    CreatedAt = DateTime.UtcNow
+                };
+                context.Users.Add(admin);
+            }
+            else
+            {
+                admin.PasswordHash = BCrypt.Net.BCrypt.HashPassword("123");
+                admin.Role = UserRole.SuperAdmin;
+                admin.IsActive = true;
+            }
+            await context.SaveChangesAsync();
         }
     }
 }
