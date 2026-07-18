@@ -17,8 +17,15 @@ export const assignCrew = async (orderId: number, employeeIds: number[], deliver
   return response.data;
 };
 
-export const updateOrderStatus = async (orderId: number, status: OrderStatus, note?: string, collectedAmount?: number): Promise<OrderDto> => {
+export const updateOrderStatus = async (
+  orderId: number, 
+  status: OrderStatus, 
+  note?: string, 
+  collectedAmount?: number,
+  serviceStartsAt?: string,
+  serviceEndsAt?: string
+): Promise<OrderDto> => {
   const url = note ? `/Orders/${orderId}/status?note=${encodeURIComponent(note)}` : `/Orders/${orderId}/status`;
-  const response = await api.patch(url, { status, collectedAmount });
+  const response = await api.patch(url, { status, collectedAmount, serviceStartsAt, serviceEndsAt });
   return response.data;
 };

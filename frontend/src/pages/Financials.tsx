@@ -18,10 +18,11 @@ import type {
 } from '../api/financials';
 import { getAllCompanies, type CompanyDto } from '../api/companies';
 import { useTranslation } from 'react-i18next';
-import { DollarSign, AlertCircle, CheckCircle, Clock, Search, Printer } from 'lucide-react';
+import { DollarSign, AlertCircle, CheckCircle, Clock, Search, Printer, List, LayoutGrid } from 'lucide-react';
 import { getTenantSettledLogs } from '../api/settlements';
 import { useReactToPrint } from 'react-to-print';
 import SettlementReceiptDocument from '../components/SettlementReceiptDocument';
+import { usePersistentViewMode } from '../hooks/usePersistentViewMode';
 
 const Financials: React.FC = () => {
     const { t } = useTranslation();
@@ -49,6 +50,7 @@ const Financials: React.FC = () => {
 
     // Tabs for Tenant
     const [activeTab, setActiveTab] = useState<'orders' | 'settlements'>('orders');
+    const [viewMode, setViewMode] = usePersistentViewMode<'list' | 'card'>('financials-view-mode', 'card');
     
     // Tenant Settlements Logs States
     const [logs, setLogs] = useState<any[]>([]);
@@ -217,6 +219,14 @@ const Financials: React.FC = () => {
         <div className="space-y-6">
             <div className="flex justify-between items-center">
                 <h2 className="text-2xl font-bold text-slate-800">{t('financialsDashboard')}</h2>
+                <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+                    <button onClick={() => setViewMode('list')} title="List View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                        <List size={18} />
+                    </button>
+                    <button onClick={() => setViewMode('card')} title="Card View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'card' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                        <LayoutGrid size={18} />
+                    </button>
+                </div>
             </div>
 
             {/* KPI Cards */}
@@ -362,7 +372,7 @@ const Financials: React.FC = () => {
                     )}
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className={`overflow-x-auto ${viewMode === 'list' ? 'hidden md:block' : 'hidden'}`}>
                     <table className="min-w-full divide-y divide-slate-200">
                         <thead className="bg-slate-50">
                             <tr>
@@ -425,6 +435,68 @@ const Financials: React.FC = () => {
                     </table>
                 </div>
 
+                <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4 ${viewMode === 'list' ? 'md:hidden' : ''}`}>
+                    {loading ? (
+                        <div className="col-span-full py-4 text-center text-sm text-slate-500">{t('loadingFinancials')}</div>
+                    ) : financials.length === 0 ? (
+                        <div className="col-span-full py-4 text-center text-sm text-slate-500">{t('noFinancialsFound')}</div>
+                    ) : (
+                        financials.map((record) => (
+                            <div key={`card-${record.id}`} className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between hover:border-indigo-300 hover:shadow-md transition-all bg-white">
+                                <div className="flex justify-between items-start mb-3">
+                                    <div>
+                                        <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('order')}</span>
+                                        <div className="text-sm font-bold text-slate-900" dir="ltr">{record.orderCode}</div>
+                                    </div>
+                                    {renderPaymentMethod(record.paymentMethod)}
+                                </div>
+                                <div className="mb-4">
+                                    <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('customer')}</span>
+                                    <span className="text-sm text-slate-700">{record.customerName}</span>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2 mb-4">
+                                    <div className="bg-slate-50 p-2 rounded text-center">
+                                        <span className="block text-[10px] font-bold text-slate-500 uppercase">{t('total')}</span>
+                                        <span className="text-sm font-bold text-slate-900">${record.expectedTotal?.toFixed(2)}</span>
+                                    </div>
+                                    <div className="bg-slate-50 p-2 rounded text-center">
+                                        <span className="block text-[10px] font-bold text-slate-500 uppercase">{t('commission')}</span>
+                                        <span className="text-sm font-bold text-slate-700">${record.commission.toFixed(2)}</span>
+                                    </div>
+                                    <div className="bg-slate-50 p-2 rounded text-center">
+                                        <span className="block text-[10px] font-bold text-slate-500 uppercase">{t('deliveryFee')}</span>
+                                        <span className="text-sm font-bold text-slate-700">${record.deliveryFee.toFixed(2)}</span>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2 mb-4">
+                                    <div className="flex flex-col items-center">
+                                        <span className="text-[10px] font-bold text-slate-500 uppercase mb-1 text-center">{t('custPaid')}</span>
+                                        {renderBooleanBadge(record.customerPaid)}
+                                    </div>
+                                    <div className="flex flex-col items-center">
+                                        <span className="text-[10px] font-bold text-slate-500 uppercase mb-1 text-center">{t('compPaid')}</span>
+                                        {renderBooleanBadge(record.isCompanyPaid)}
+                                    </div>
+                                    <div className="flex flex-col items-center">
+                                        <span className="text-[10px] font-bold text-slate-500 uppercase mb-1 text-center">{t('drvPaid')}</span>
+                                        {renderBooleanBadge(record.isDriverPaid)}
+                                    </div>
+                                </div>
+                                {isSuperAdmin && (
+                                    <div className="mt-2 pt-4 border-t border-slate-100 flex justify-end">
+                                        <button 
+                                            onClick={() => openSettleModal(record)}
+                                            className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-4 py-2 rounded-lg text-sm font-bold w-full sm:w-auto transition-colors"
+                                        >
+                                            {t('settle')}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ))
+                    )}
+                </div>
+
                 {/* Pagination Controls */}
                 <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
                     <span className="text-sm font-medium text-slate-600">
@@ -453,7 +525,7 @@ const Financials: React.FC = () => {
             {/* Settlement Logs Table */}
             {isCompanyAdmin && activeTab === 'settlements' && (
                 <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div className="overflow-x-auto">
+                    <div className={`overflow-x-auto ${viewMode === 'list' ? 'hidden md:block' : 'hidden'}`}>
                         <table className="min-w-full divide-y divide-slate-200">
                             <thead className="bg-slate-50">
                                 <tr>
@@ -500,6 +572,46 @@ const Financials: React.FC = () => {
                                 )}
                             </tbody>
                         </table>
+                    </div>
+
+                    <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4 ${viewMode === 'list' ? 'md:hidden' : ''}`}>
+                        {logsLoading ? (
+                            <div className="col-span-full py-4 text-center text-sm text-slate-500">{t('loading', 'Loading...')}</div>
+                        ) : logs.length === 0 ? (
+                            <div className="col-span-full py-4 text-center text-sm text-slate-500">{t('noLogsFound', 'No settlements found')}</div>
+                        ) : (
+                            logs.map((log) => (
+                                <div key={`card-log-${log.id}`} className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between hover:border-indigo-300 hover:shadow-md transition-all bg-white">
+                                    <div className="flex justify-between items-start mb-3">
+                                        <div>
+                                            <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('reference', 'Reference')}</span>
+                                            <span className="font-bold text-slate-900" dir="ltr">{log.referenceNumber || `BAT-${log.id}`}</span>
+                                        </div>
+                                    </div>
+                                    <div className="flex justify-between items-end mt-2 pt-4 border-t border-slate-100">
+                                        <div>
+                                            <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('date')}</span>
+                                            <span className="text-sm text-slate-600" dir="ltr">
+                                                {new Date(log.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                                            </span>
+                                        </div>
+                                        <div className="text-end">
+                                            <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('totalPaid', 'Total Paid')}</span>
+                                            <span className="text-lg font-bold text-slate-900">${log.totalAmount?.toFixed(2)}</span>
+                                        </div>
+                                    </div>
+                                    <div className="mt-4 flex justify-end gap-2 border-t border-slate-100 pt-3">
+                                        <button 
+                                            onClick={() => handlePrintLog(log)}
+                                            className="text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 p-2 rounded-lg transition-colors flex items-center justify-center"
+                                            title={t('printReceipt', 'Print Receipt')}
+                                        >
+                                            <Printer size={16} />
+                                        </button>
+                                    </div>
+                                </div>
+                            ))
+                        )}
                     </div>
                     {/* Pagination Controls */}
                     <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">

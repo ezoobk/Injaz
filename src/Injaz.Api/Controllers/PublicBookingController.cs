@@ -43,7 +43,8 @@ public class PublicBookingController : ControllerBase
                 ServiceId = s.Id,
                 Name = s.ServiceName,
                 BasePrice = s.Price,
-                Description = s.Description
+                Description = s.Description,
+                IsCustomTime = false // We map this temporarily, you can update Entity later
             }).ToListAsync();
 
         return Ok(new PublicTenantDto
@@ -76,7 +77,7 @@ public class PublicBookingController : ControllerBase
             Latitude = dto.Latitude,
             Longitude = dto.Longitude,
             CustomerAddressUrl = "",
-            Note = "",
+            Note = dto.Note ?? "",
             ServiceStartsAt = dto.RequestedDate,
             ServiceEndsAt = dto.RequestedDate.AddHours(2),
             Status = OrderStatus.Pending,
@@ -85,11 +86,8 @@ public class PublicBookingController : ControllerBase
             OrderItems = new List<OrderItem>()
         };
 
-        if (dto.RequestedDate < DateTime.Now.AddHours(1)) 
-            throw new System.ComponentModel.DataAnnotations.ValidationException("Bookings must be made at least 1 hour in advance.");
-
-        if (dto.RequestedDate.TimeOfDay < TimeSpan.FromHours(9) || dto.RequestedDate.TimeOfDay > TimeSpan.FromHours(17)) 
-            throw new System.ComponentModel.DataAnnotations.ValidationException("Bookings are only allowed between 09:00 AM and 05:00 PM.");
+        if (dto.RequestedDate.Date < DateTime.UtcNow.Date) 
+            throw new System.ComponentModel.DataAnnotations.ValidationException("Bookings cannot be made in the past.");
 
         var selectedIds = dto.SelectedServices?.Select(s => s.ServiceId).ToList() ?? new List<long>();
         var services = await _dbContext.CompanyServices

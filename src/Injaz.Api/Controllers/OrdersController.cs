@@ -122,7 +122,7 @@ public class OrdersController : ControllerBase
 
         try
         {
-            var updatedOrder = await _orderService.UpdateOrderStatusAsync(id, dto.Status, note, dto.CollectedAmount);
+            var updatedOrder = await _orderService.UpdateOrderStatusAsync(id, dto.Status, note, dto.CollectedAmount, dto.ServiceStartsAt, dto.ServiceEndsAt);
             await _hubContext.Clients.All.SendAsync("OrderUpdated", updatedOrder);
             return Ok(updatedOrder);
         }

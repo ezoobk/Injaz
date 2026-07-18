@@ -17,6 +17,7 @@ public class PublicServiceDto
     public required string Name { get; set; }
     public decimal BasePrice { get; set; }
     public required string Description { get; set; }
+    public bool IsCustomTime { get; set; }
 }
 
 public class CreatePublicOrderDto
@@ -28,6 +29,7 @@ public class CreatePublicOrderDto
     public double? Longitude { get; set; }
     public DateTime RequestedDate { get; set; }
     public List<ServiceSelectionDto> SelectedServices { get; set; } = new();
+    public string Note { get; set; } = "";
 }
 
 public class ServiceSelectionDto 

@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { FileText, Users, Building2, CheckSquare, Square, DollarSign, X, History, Search, Printer, Undo2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { FileText, Users, Building2, CheckSquare, Square, DollarSign, X, History, Search, Printer, Undo2, ChevronLeft, ChevronRight, List, LayoutGrid } from 'lucide-react';
 import { getDriverBalances, getTenantBalances, getUnsettledForDriver, getUnsettledForTenant, settleDriverRecords, settleTenantRecords, getSettledLogs, retractSettlement, type UnsettledFinancialRecord, type DriverBalance, type TenantBalance } from '../api/settlements';
 import { getAllCompanies, type CompanyDto } from '../api/companies';
 import { getActiveDriversLookup } from '../api/drivers';
 import type { DriverDto } from '../types/driver';
 import SlideOver from '../components/SlideOver';
 import { useTranslation } from 'react-i18next';
+import { usePersistentViewMode } from '../hooks/usePersistentViewMode';
 import { useReactToPrint } from 'react-to-print';
 import SettlementReceiptDocument from '../components/SettlementReceiptDocument';
 
@@ -14,6 +15,7 @@ type ActiveTab = 'drivers' | 'tenants' | 'logs';
 const Settlements: React.FC = () => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<ActiveTab>('drivers');
+  const [viewMode, setViewMode] = usePersistentViewMode<'list' | 'card'>('settlements-view-mode', 'card');
   
   // High-level balances
   const [driverBalances, setDriverBalances] = useState<DriverBalance[]>([]);
@@ -249,6 +251,14 @@ const Settlements: React.FC = () => {
         <h1 className="text-2xl font-bold text-gray-900 flex items-center">
           <FileText className="me-2 text-indigo-600" /> {t('batchSettlements')}
         </h1>
+        <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+          <button onClick={() => setViewMode('list')} title="List View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
+            <List size={18} />
+          </button>
+          <button onClick={() => setViewMode('card')} title="Card View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'card' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
+            <LayoutGrid size={18} />
+          </button>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -289,7 +299,8 @@ const Settlements: React.FC = () => {
       <div className="bg-white rounded-b-xl rounded-tr-xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           {(activeTab === 'drivers' || activeTab === 'tenants') && (
-            <table className="min-w-full divide-y divide-slate-200">
+            <>
+              <table className={`min-w-full divide-y divide-slate-200 ${viewMode === 'list' ? 'hidden md:table' : 'hidden'}`}>
               <thead className="bg-slate-50">
                 <tr>
                   <th className="px-6 py-4 text-start text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -373,7 +384,68 @@ const Settlements: React.FC = () => {
                   )
                 ) : null}
               </tbody>
-            </table>
+              </table>
+
+              <div className={`p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ${viewMode === 'list' ? 'md:hidden' : ''}`}>
+                {loading ? (
+                  <div className="col-span-full py-8 text-center text-slate-500 font-medium">{t('loadingLedgerData')}</div>
+                ) : activeTab === 'drivers' ? (
+                  driverBalances.length === 0 ? (
+                    <div className="col-span-full py-8 text-center text-slate-500 italic">{t('noPendingCashCollections')}</div>
+                  ) : (
+                    driverBalances.map(balance => (
+                      <div key={`card-driver-${balance.driverId}`} className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between hover:border-indigo-300 hover:shadow-md transition-all bg-white">
+                        <div className="flex justify-between items-start mb-4">
+                          <h3 className="font-bold text-gray-900">{getDriverName(balance.driverId, balance.driverName)}</h3>
+                          <span className="bg-orange-100 text-orange-800 px-2.5 py-1 rounded-full text-xs font-bold">
+                            {t('countPending', { count: balance.unsettledCount })}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-end mt-4 pt-4 border-t border-slate-100">
+                          <div>
+                            <span className="block text-xs text-slate-500 uppercase tracking-wider font-bold mb-1">{t('totalAmount')}</span>
+                            <span className="text-lg font-bold text-red-600">${balance.totalAmount.toFixed(2)}</span>
+                          </div>
+                          <button
+                            onClick={() => handleReviewSettle('driver', balance.driverId, getDriverName(balance.driverId, balance.driverName))}
+                            className="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-4 py-2 rounded-lg font-bold transition-colors text-sm"
+                          >
+                            {t('reviewSettle')}
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )
+                ) : activeTab === 'tenants' ? (
+                  tenantBalances.length === 0 ? (
+                    <div className="col-span-full py-8 text-center text-slate-500 italic">{t('noPendingPayouts')}</div>
+                  ) : (
+                    tenantBalances.map(balance => (
+                      <div key={`card-tenant-${balance.companyId}`} className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between hover:border-indigo-300 hover:shadow-md transition-all bg-white">
+                        <div className="flex justify-between items-start mb-4">
+                          <h3 className="font-bold text-gray-900">{getCompanyName(balance.companyId)}</h3>
+                          <span className="bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full text-xs font-bold">
+                            {t('countPending', { count: balance.unsettledCount })}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-end mt-4 pt-4 border-t border-slate-100">
+                          <div>
+                            <span className="block text-xs text-slate-500 uppercase tracking-wider font-bold mb-1">{t('totalAmount')}</span>
+                            <span className="text-lg font-bold text-green-600">${balance.totalPayout.toFixed(2)}</span>
+                          </div>
+                          <button
+                            onClick={() => handleReviewSettle('tenant', balance.companyId, getCompanyName(balance.companyId))}
+                            className="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-4 py-2 rounded-lg font-bold transition-colors text-sm"
+                          >
+                            {t('reviewSettle')}
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )
+                ) : null}
+              </div>
+            </>
           )}
           
           {activeTab === 'logs' && (
@@ -408,7 +480,7 @@ const Settlements: React.FC = () => {
                 </div>
               </form>
               
-              <div className="border border-slate-200 rounded-lg overflow-hidden">
+              <div className={`border border-slate-200 rounded-lg overflow-hidden ${viewMode === 'list' ? 'hidden md:block' : 'hidden'}`}>
                 <table className="min-w-full divide-y divide-slate-200">
                   <thead className="bg-slate-50">
                     <tr>
@@ -456,6 +528,53 @@ const Settlements: React.FC = () => {
                     )}
                   </tbody>
                 </table>
+              </div>
+
+              <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4 ${viewMode === 'list' ? 'md:hidden' : ''}`}>
+                {logsLoading ? (
+                  <div className="col-span-full py-4 text-center text-slate-500">{t('loading...')}</div>
+                ) : logs.length === 0 ? (
+                  <div className="col-span-full py-4 text-center text-slate-500">{t('No logs found.')}</div>
+                ) : (
+                  logs.map((log, i) => {
+                    const isDriver = log.entityType === 'Driver';
+                    const typeName = isDriver ? t('driver') : t('tenant');
+                    return (
+                      <div key={`card-log-${log.id}-${i}`} className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between hover:border-indigo-300 hover:shadow-md transition-all bg-white">
+                        <div className="flex justify-between items-start mb-3">
+                          <div>
+                            <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('batchReference', 'Reference')}</span>
+                            <span className="font-bold text-gray-900" dir="ltr">{log.referenceNumber || `BAT-${log.id}`}</span>
+                          </div>
+                          <span className={`px-2 py-1 rounded-full text-xs font-bold ${isDriver ? 'bg-orange-100 text-orange-800' : 'bg-blue-100 text-blue-800'}`}>
+                            {typeName}
+                          </span>
+                        </div>
+                        <div className="mb-4">
+                          <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('entity')}</span>
+                          <span className="text-sm font-medium text-gray-900">{log.entityName}</span>
+                        </div>
+                        <div className="flex justify-between items-end mt-2 pt-4 border-t border-slate-100">
+                          <div>
+                            <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('date', 'Date')}</span>
+                            <span className="text-sm font-bold text-gray-900" dir="ltr">
+                              {new Date(log.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                            </span>
+                          </div>
+                          <div className="text-end">
+                            <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('totalPaid', 'Total Paid')}</span>
+                            <span className="text-lg font-bold text-gray-900">${log.totalAmount.toFixed(2)}</span>
+                          </div>
+                        </div>
+                        <div className="mt-4 flex justify-end gap-2 border-t border-slate-100 pt-3">
+                          <button onClick={() => handlePrintLog(log)} className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 p-2 rounded-lg transition-colors flex items-center justify-center" title="Print">
+                            <Printer size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
               <div className="mt-4 flex items-center justify-between">
                 <span className="text-sm font-medium text-slate-600">

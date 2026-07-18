@@ -9,7 +9,7 @@ namespace Injaz.Application.Services;
 public interface IOrderService
 {
     Task<OrderDto> CreateOrderAsync(CreateOrderDto dto);
-    Task<OrderDto> UpdateOrderStatusAsync(long orderId, OrderStatus newStatus, string? note = null, decimal? collectedAmount = null);
+    Task<OrderDto> UpdateOrderStatusAsync(long orderId, OrderStatus newStatus, string? note = null, decimal? collectedAmount = null, DateTime? serviceStartsAt = null, DateTime? serviceEndsAt = null);
     Task<OrderDto?> GetOrderByIdAsync(long orderId);
     Task<PagedResult<OrderDto>> GetOrdersByCompanyIdAsync(long companyId, OrderQueryParameters queryParameters, DateTime? date = null);
     Task<PagedResult<OrderDto>> GetAllOrdersAsync(OrderQueryParameters queryParameters);

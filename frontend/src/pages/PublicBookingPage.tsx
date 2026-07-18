@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, MapPin, User, Phone, Calendar, Loader2, SearchX, Languages } from 'lucide-react';
+import { CheckCircle2, MapPin, User, Phone, Calendar, Loader2, SearchX, Languages, ArrowRight, ArrowLeft, Clock, FileText } from 'lucide-react';
 import { getPublicTenant, submitPublicOrder, type PublicTenantDto, type CreatePublicOrderDto } from '../api/public';
 import LocationPicker from '../components/LocationPicker';
 
@@ -17,11 +17,13 @@ const PublicBookingPage: React.FC = () => {
   const [successOrderCode, setSuccessOrderCode] = useState<string | null>(null);
 
   // Form State
+  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [address, setAddress] = useState('');
   const [requestedDate, setRequestedDate] = useState('');
-  const [timeError, setTimeError] = useState('');
+  const [requestedTime, setRequestedTime] = useState('');
+  const [orderNotes, setOrderNotes] = useState('');
   const [selectedServices, setSelectedServices] = useState<Array<{ id: number, quantity: number }>>([]);
   const [coordinates, setCoordinates] = useState<{lat: number, lng: number} | null>(null);
   const [isAddressLoading, setIsAddressLoading] = useState(false);
@@ -100,29 +102,20 @@ const PublicBookingPage: React.FC = () => {
     }));
   };
 
-  const getMinDateTime = () => {
-    const minDate = new Date();
-    minDate.setHours(minDate.getHours() + 1);
-    const tzOffset = minDate.getTimezoneOffset() * 60000;
-    const localISOTime = (new Date(minDate.getTime() - tzOffset)).toISOString().slice(0, 16);
-    return localISOTime;
+  const getMinDate = () => {
+    return new Date().toISOString().split('T')[0];
   };
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setRequestedDate(val);
-    
-    if (val) {
-      const dateObj = new Date(val);
-      const hours = dateObj.getHours();
-      if (hours < 9 || hours >= 17) {
-        setTimeError(t('businessHoursError', 'Please select a time between 9:00 AM and 5:00 PM'));
-      } else {
-        setTimeError('');
-      }
-    } else {
-      setTimeError('');
+    setRequestedDate(e.target.value);
+  };
+
+  const handleNextStep = () => {
+    if (!customerName || !customerPhone || !address || !requestedDate || selectedServices.length === 0) {
+      alert(t('fillRequiredFields', 'Please fill in all required fields to continue.'));
+      return;
     }
+    setCurrentStep(2);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -134,14 +127,17 @@ const PublicBookingPage: React.FC = () => {
 
     setSubmitting(true);
     try {
+      const finalDateTime = requestedTime ? `${requestedDate}T${requestedTime}` : `${requestedDate}T09:00:00`;
+
       const payload: CreatePublicOrderDto = {
         customerName,
         customerPhone,
         address,
         latitude: coordinates?.lat,
         longitude: coordinates?.lng,
-        requestedDate,
+        requestedDate: new Date(finalDateTime).toISOString(),
         selectedServices: selectedServices.map(s => ({ serviceId: s.id, quantity: s.quantity })),
+        note: orderNotes,
       };
 
       const result = await submitPublicOrder(slug, payload);
@@ -230,7 +226,8 @@ const PublicBookingPage: React.FC = () => {
         {/* Form */}
         <div className="p-8">
           <form onSubmit={handleSubmit} className="space-y-8">
-            
+            {currentStep === 1 ? (
+              <>
             {/* Personal Details */}
             <div>
               <h3 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">{t('personalDetails', 'Personal Details')}</h3>
@@ -286,9 +283,7 @@ const PublicBookingPage: React.FC = () => {
                 </div>
 
                 <div className="sm:col-span-2 pt-2">
-                  <LocationPicker 
-                    onLocationSelect={(lat, lng) => setCoordinates({ lat, lng })}
-                  />
+                  {/* Location Picker moved to Step 2 */}
                 </div>
               </div>
             </div>
@@ -365,46 +360,116 @@ const PublicBookingPage: React.FC = () => {
             {/* Date & Time */}
             <div>
               <h3 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">{t('schedule', 'Schedule')}</h3>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">{t('requestedDateTime', 'Requested Date & Time')}</label>
-                <div className="relative max-w-sm">
-                  <div className="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none text-gray-400">
-                    <Calendar size={18} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">{t('requestedDate', 'Requested Date')}</label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none text-gray-400">
+                      <Calendar size={18} />
+                    </div>
+                    <input 
+                      type="date" 
+                      required
+                      min={getMinDate()}
+                      value={requestedDate}
+                      onChange={handleDateChange}
+                      className={`block w-full ps-10 border-gray-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 shadow-sm py-2.5 bg-gray-50 hover:bg-white transition-colors`}
+                    />
                   </div>
-                  <input 
-                    type="datetime-local" 
-                    required
-                    min={getMinDateTime()}
-                    value={requestedDate}
-                    onChange={handleDateChange}
-                    className={`block w-full ps-10 border-gray-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 shadow-sm py-2.5 bg-gray-50 hover:bg-white transition-colors ${timeError ? 'border-red-500 focus:ring-red-500 focus:border-red-500 bg-red-50' : ''}`}
-                  />
-                  {timeError && <p className="text-red-500 text-xs font-semibold mt-2">{timeError}</p>}
                 </div>
+                {selectedServices.some(s => tenant.services.find(ts => ts.serviceId === s.id)?.isCustomTime) && (
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1">{t('requestedTime', 'Requested Time')}</label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none text-gray-400">
+                        <Clock size={18} />
+                      </div>
+                      <input 
+                        type="time" 
+                        required
+                        value={requestedTime}
+                        onChange={e => setRequestedTime(e.target.value)}
+                        className={`block w-full ps-10 border-gray-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 shadow-sm py-2.5 bg-gray-50 hover:bg-white transition-colors`}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Submit */}
+            {/* Next Step */}
             <div className="pt-6 border-t border-gray-100">
               <button
-                type="submit"
-                disabled={submitting || selectedServices.length === 0 || !!timeError}
-                className={`w-full flex items-center justify-center py-4 px-8 border border-transparent rounded-xl shadow-lg text-lg font-bold text-white transition-all ${
-                  submitting || selectedServices.length === 0 || !!timeError
-                    ? 'bg-indigo-300 cursor-not-allowed shadow-none'
-                    : 'bg-indigo-600 hover:bg-indigo-700 hover:shadow-indigo-500/30'
-                }`}
+                type="button"
+                onClick={handleNextStep}
+                className={`w-full flex items-center justify-center py-4 px-8 border border-transparent rounded-xl shadow-lg text-lg font-bold text-white transition-all bg-indigo-600 hover:bg-indigo-700 hover:shadow-indigo-500/30`}
               >
-                {submitting ? (
-                  <>
-                    <Loader2 className="animate-spin me-2" size={24} />
-                    {t('processing', 'Processing...')}
-                  </>
-                ) : (
-                  t('bookNow', 'Book Now')
-                )}
+                {t('nextStep', 'Next Step')} <ArrowRight className="ms-2" size={20} />
               </button>
             </div>
+            
+            </>
+            ) : (
+              <>
+                {/* Step 2: Exact Location & Order Notes */}
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">{t('exactLocation', 'Exact Location')}</h3>
+                  <p className="text-sm text-gray-500 mb-4">{t('pinpointLocation', 'Please pinpoint your exact location on the map so our team can find you easily.')}</p>
+                  <div className="h-[350px] mb-6 rounded-xl overflow-hidden border border-gray-200 relative z-0">
+                    <LocationPicker 
+                      onLocationSelect={(lat, lng) => setCoordinates({ lat, lng })}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">{t('orderNotes', 'Order Notes / Special Requests')}</h3>
+                  <div className="relative">
+                    <div className="absolute top-3 start-3 text-gray-400">
+                      <FileText size={18} />
+                    </div>
+                    <textarea 
+                      rows={4}
+                      value={orderNotes}
+                      onChange={e => setOrderNotes(e.target.value)}
+                      className="block w-full ps-10 border-gray-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 shadow-sm py-3 bg-gray-50 hover:bg-white transition-colors"
+                      placeholder={t('orderNotesPlaceholder', 'Please specify your preferred exact time or any special instructions for the team.')}
+                    />
+                  </div>
+                </div>
+
+                {/* Submit */}
+                <div className="pt-6 border-t border-gray-100 flex gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentStep(1)}
+                    className="flex-1 flex items-center justify-center py-4 px-4 border border-gray-300 rounded-xl shadow-sm text-lg font-bold text-gray-700 transition-all bg-white hover:bg-gray-50"
+                  >
+                    <ArrowLeft className="me-2" size={20} /> {t('back', 'Back')}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className={`flex-[2] flex items-center justify-center py-4 px-8 border border-transparent rounded-xl shadow-lg text-lg font-bold text-white transition-all ${
+                      submitting
+                        ? 'bg-indigo-300 cursor-not-allowed shadow-none'
+                        : 'bg-indigo-600 hover:bg-indigo-700 hover:shadow-indigo-500/30'
+                    }`}
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="animate-spin me-2" size={24} />
+                        {t('processing', 'Processing...')}
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="me-2" size={20} /> {t('bookNow', 'Book Now')}
+                      </>
+                    )}
+                  </button>
+                </div>
+              </>
+            )}
             
           </form>
         </div>

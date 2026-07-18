@@ -5,6 +5,7 @@ export interface PublicServiceDto {
   name: string;
   basePrice: number;
   description: string;
+  isCustomTime?: boolean;
 }
 
 export interface PublicTenantDto {
@@ -27,6 +28,7 @@ export interface CreatePublicOrderDto {
   longitude?: number;
   requestedDate: string;
   selectedServices: ServiceSelectionDto[];
+  note?: string;
 }
 
 export const getPublicTenant = async (slug: string): Promise<PublicTenantDto> => {

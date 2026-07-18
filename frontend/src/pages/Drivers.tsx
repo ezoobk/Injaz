@@ -5,7 +5,8 @@ import { getAllUsers, type UserResponseDto } from '../api/users';
 import type { DriverDto, CreateDriverDto, UpdateDriverDto } from '../types/driver';
 import { UserRole } from '../types/auth';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit2, Trash2, X, Car } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Car, List, LayoutGrid } from 'lucide-react';
+import { usePersistentViewMode } from '../hooks/usePersistentViewMode';
 
 const Drivers: React.FC = () => {
   const { t } = useTranslation();
@@ -23,6 +24,7 @@ const Drivers: React.FC = () => {
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingDriver, setEditingDriver] = useState<DriverDto | null>(null);
+  const [viewMode, setViewMode] = usePersistentViewMode<'list' | 'card'>('drivers-view-mode', 'card');
 
   const [formData, setFormData] = useState({
     userId: 0,
@@ -165,6 +167,14 @@ const Drivers: React.FC = () => {
               {t('search', 'Search')}
             </button>
           </div>
+          <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <button onClick={() => setViewMode('list')} title="List View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
+              <List size={18} />
+            </button>
+            <button onClick={() => setViewMode('card')} title="Card View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'card' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
+              <LayoutGrid size={18} />
+            </button>
+          </div>
           <button
             onClick={() => handleOpenModal()}
             className="bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-indigo-700 transition-colors"
@@ -184,7 +194,8 @@ const Drivers: React.FC = () => {
         </div>
       ) : (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-          <table className="min-w-full divide-y divide-gray-200 text-start">
+          <div className={`overflow-x-auto ${viewMode === 'list' ? 'hidden md:block' : 'hidden'}`}>
+            <table className="min-w-full divide-y divide-gray-200 text-start">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase tracking-wider">{t('driver')}</th>
@@ -223,6 +234,47 @@ const Drivers: React.FC = () => {
               ))}
             </tbody>
           </table>
+          </div>
+
+          <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4 ${viewMode === 'list' ? 'md:hidden' : ''}`}>
+            {drivers.map((driver) => (
+               <div key={`card-${driver.id}`} className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between hover:border-indigo-300 hover:shadow-md transition-all bg-white">
+                 <div className="flex justify-between items-start mb-2">
+                   <div>
+                     <h3 className="font-bold text-gray-900">{getUserName(driver.userId)}</h3>
+                     <span className="text-xs text-gray-500 block mt-0.5" dir="ltr">{driver.driverCode}</span>
+                   </div>
+                   <span className={`px-2 py-1 inline-flex text-[10px] leading-5 font-bold uppercase rounded-full ${driver.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                     {driver.isActive ? t('active') : t('inactive')}
+                   </span>
+                 </div>
+                 
+                 <div className="mb-4 mt-2 grid grid-cols-2 gap-2 bg-slate-50 p-2 rounded border border-slate-100">
+                   <div>
+                     <span className="block text-[10px] font-bold text-slate-500 uppercase">{t('vehicle')}</span>
+                     <span className="text-sm font-medium text-gray-900">{driver.carType}</span>
+                   </div>
+                   <div>
+                     <span className="block text-[10px] font-bold text-slate-500 uppercase">{t('carPlate')}</span>
+                     <span className="text-sm font-mono text-gray-700" dir="ltr">{driver.carPlate}</span>
+                   </div>
+                   <div className="col-span-2">
+                     <span className="block text-[10px] font-bold text-slate-500 uppercase">{t('capacity')}</span>
+                     <span className="text-sm font-medium text-gray-700">{driver.numberOfPassengers} {t('pax')}</span>
+                   </div>
+                 </div>
+                 
+                 <div className="flex justify-end items-center mt-2 pt-4 border-t border-slate-100 space-x-2">
+                   <button onClick={() => handleOpenModal(driver)} className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 p-2 rounded-lg transition-colors inline-flex items-center">
+                     <Edit2 size={16} />
+                   </button>
+                   <button onClick={() => handleDelete(driver.id)} className="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors inline-flex items-center">
+                     <Trash2 size={16} />
+                   </button>
+                 </div>
+               </div>
+            ))}
+          </div>
           
           {totalPages > 0 && (
             <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-between items-center">

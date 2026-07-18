@@ -3,7 +3,8 @@ import { useAuth } from '../context/AuthContext';
 import { getCompanyEmployees, createEmployee, updateEmployee, deleteEmployee } from '../api/employees';
 import type { CompanyEmployee, CreateEmployeeDto, UpdateEmployeeDto } from '../types/employee';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit2, Trash2, X, Users } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Users, List, LayoutGrid } from 'lucide-react';
+import { usePersistentViewMode } from '../hooks/usePersistentViewMode';
 
 const Employees: React.FC = () => {
   const { t } = useTranslation();
@@ -15,6 +16,7 @@ const Employees: React.FC = () => {
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<CompanyEmployee | null>(null);
+  const [viewMode, setViewMode] = usePersistentViewMode<'list' | 'card'>('employees-view-mode', 'card');
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -125,12 +127,22 @@ const Employees: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-900">{t('employees')}</h1>
           <p className="text-gray-600 mt-1">{t('manageCleaningCrew')}</p>
         </div>
-        <button
-          onClick={() => handleOpenModal()}
-          className="bg-purple-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-purple-700 transition-colors"
-        >
-          <Plus size={20} className="me-2" /> {t('addNewEmployee')}
-        </button>
+        <div className="flex items-center space-x-4">
+          <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <button onClick={() => setViewMode('list')} title="List View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-purple-700' : 'text-slate-500 hover:text-slate-700'}`}>
+              <List size={18} />
+            </button>
+            <button onClick={() => setViewMode('card')} title="Card View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'card' ? 'bg-white shadow-sm text-purple-700' : 'text-slate-500 hover:text-slate-700'}`}>
+              <LayoutGrid size={18} />
+            </button>
+          </div>
+          <button
+            onClick={() => handleOpenModal()}
+            className="bg-purple-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-purple-700 transition-colors"
+          >
+            <Plus size={20} className="me-2" /> {t('addNewEmployee')}
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -142,8 +154,9 @@ const Employees: React.FC = () => {
           <p className="text-gray-500 mt-1">{t('createEmployeeProfile')}</p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-          <table className="min-w-full divide-y divide-gray-200 text-start">
+        <>
+          <div className={`bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden ${viewMode === 'list' ? 'hidden md:block' : 'hidden'}`}>
+            <table className="min-w-full divide-y divide-gray-200 text-start">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">{t('employee')}</th>
@@ -184,6 +197,45 @@ const Employees: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ${viewMode === 'list' ? 'md:hidden' : ''}`}>
+           {employees.map((emp) => (
+              <div key={`card-${emp.id}`} className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between hover:border-purple-300 hover:shadow-md transition-all bg-white">
+                <div className="flex justify-between items-start mb-2">
+                  <div>
+                    <h3 className="font-bold text-gray-900">{emp.firstName} {emp.lastName}</h3>
+                    <span className="text-xs text-gray-500 block mt-0.5 font-mono" dir="ltr">{emp.employeeCode}</span>
+                  </div>
+                  <span className={`px-2 py-1 inline-flex text-[10px] leading-5 font-bold rounded-full ${emp.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                    {emp.isActive ? t('active') : t('inactive')}
+                  </span>
+                </div>
+                
+                <div className="mb-4 mt-2">
+                  <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('phone')}</span>
+                  <span className="text-sm font-medium text-gray-700" dir="ltr">{emp.phoneNumber}</span>
+                </div>
+                
+                <div className="flex justify-between items-end mt-2 pt-4 border-t border-slate-100">
+                  <div>
+                    <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('permit')}</span>
+                    <span className={`px-2 py-1 inline-flex text-[10px] leading-5 font-bold rounded-full ${emp.permitActive ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'}`}>
+                      {emp.permitActive ? t('valid') : t('expired')}
+                    </span>
+                  </div>
+                  <div className="flex space-x-2">
+                    <button onClick={() => handleOpenModal(emp)} className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors">
+                      <Edit2 size={16} />
+                    </button>
+                    <button onClick={() => handleDelete(emp.id)} className="p-2 text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors">
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+           ))}
+        </div>
+      </>
       )}
 
       {/* Modal */}

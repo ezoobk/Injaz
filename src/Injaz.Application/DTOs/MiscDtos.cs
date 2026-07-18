@@ -14,6 +14,8 @@ public class UpdateOrderStatusDto
 {
     public Injaz.Domain.Enums.OrderStatus Status { get; set; }
     public decimal? CollectedAmount { get; set; }
+    public System.DateTime? ServiceStartsAt { get; set; }
+    public System.DateTime? ServiceEndsAt { get; set; }
 }
 
 public class UpdateCompanyDto

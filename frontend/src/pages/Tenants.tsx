@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Building2, Plus, Edit2, CheckCircle, XCircle, Copy } from 'lucide-react';
+import { Building2, Plus, Edit2, CheckCircle, XCircle, Copy, List, LayoutGrid } from 'lucide-react';
 import { getAllCompanies, createCompany, updateCompany, type CompanyDto, type CreateCompanyDto, type UpdateCompanyDto } from '../api/companies';
 import SlideOver from '../components/SlideOver';
 import { useTranslation } from 'react-i18next';
+import { usePersistentViewMode } from '../hooks/usePersistentViewMode';
 
 const Tenants: React.FC = () => {
   const { t } = useTranslation();
@@ -10,6 +11,7 @@ const Tenants: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCompany, setEditingCompany] = useState<CompanyDto | null>(null);
+  const [viewMode, setViewMode] = usePersistentViewMode<'list' | 'card'>('tenants-view-mode', 'card');
 
   // Pagination & Filters
   const [currentPage, setCurrentPage] = useState(1);
@@ -130,12 +132,22 @@ const Tenants: React.FC = () => {
         <h1 className="text-2xl font-bold text-gray-900 flex items-center">
           <Building2 className="me-2 text-indigo-600" /> {t('tenantManagement')}
         </h1>
-        <button
-          onClick={() => handleOpenModal()}
-          className="bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center hover:bg-indigo-700 transition-colors shadow-sm"
-        >
-          <Plus size={20} className="me-2" /> {t('addNewTenant')}
-        </button>
+        <div className="flex items-center space-x-4">
+          <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <button onClick={() => setViewMode('list')} title="List View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
+              <List size={18} />
+            </button>
+            <button onClick={() => setViewMode('card')} title="Card View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'card' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
+              <LayoutGrid size={18} />
+            </button>
+          </div>
+          <button
+            onClick={() => handleOpenModal()}
+            className="bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center hover:bg-indigo-700 transition-colors shadow-sm"
+          >
+            <Plus size={20} className="me-2" /> {t('addNewTenant')}
+          </button>
+        </div>
       </div>
 
       <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-4 items-end">
@@ -191,7 +203,7 @@ const Tenants: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className={`overflow-x-auto ${viewMode === 'list' ? 'hidden md:block' : 'hidden'}`}>
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">
               <tr>
@@ -266,6 +278,74 @@ const Tenants: React.FC = () => {
               )}
             </tbody>
           </table>
+        </div>
+        
+        <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4 ${viewMode === 'list' ? 'md:hidden' : ''}`}>
+           {loading ? (
+             <div className="col-span-full py-8 text-center text-slate-500">{t('loadingTenants')}</div>
+           ) : companies.length === 0 ? (
+             <div className="col-span-full py-8 text-center text-slate-500">{t('noTenantsFound')}</div>
+           ) : (
+             companies.map((company) => (
+                <div key={`card-${company.id}`} className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between hover:border-indigo-300 hover:shadow-md transition-all bg-white">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <h3 className="font-bold text-gray-900">{company.name}</h3>
+                      <div className="text-xs text-gray-500 mt-1">{t('usersLabel')}: {company.allowedUsers} | {t('crewLabel')}: {company.allowedEmployees}</div>
+                    </div>
+                    <div className="flex flex-col items-end gap-1">
+                      <div className="flex items-center space-x-1">
+                        {company.isActive ? <CheckCircle size={12} className="text-green-500" /> : <XCircle size={12} className="text-red-500" />}
+                        <span className={`text-[10px] font-bold uppercase ${company.isActive ? 'text-green-600' : 'text-red-600'}`}>
+                          {company.isActive ? t('active') : t('inactive')}
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-1 mt-1">
+                        {company.isSubscriptionActive ? <CheckCircle size={12} className="text-indigo-500" /> : <XCircle size={12} className="text-gray-400" />}
+                        <span className={`text-[10px] font-bold uppercase ${company.isSubscriptionActive ? 'text-indigo-600' : 'text-gray-500'}`}>
+                          {company.isSubscriptionActive ? t('subscribed') : t('expired')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="mb-4 mt-2">
+                    <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('urlSlug')}</span>
+                    <div className="flex items-center justify-between bg-slate-50 p-2 rounded border border-slate-100">
+                      <span className="text-xs font-mono text-slate-800" dir="ltr">/book/{company.tenantSlug}</span>
+                      <button
+                        onClick={() => {
+                          const url = `${window.location.origin}/book/${company.tenantSlug}`;
+                          navigator.clipboard.writeText(url);
+                          alert(t('linkCopied', 'Booking link copied to clipboard!'));
+                        }}
+                        className="text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 p-1.5 rounded transition-all"
+                        title="Copy Public Link"
+                      >
+                        <Copy size={14} />
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-between items-end mt-2 pt-4 border-t border-slate-100">
+                    <div>
+                      <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('subscriptionEnd')}</span>
+                      <span className="text-sm font-bold text-gray-900" dir="ltr">
+                        {new Date(company.subscriptionEndAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={() => handleOpenModal(company)}
+                        className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 p-2 rounded-lg transition-colors inline-flex items-center"
+                      >
+                        <Edit2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+             ))
+           )}
         </div>
         
         <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between bg-slate-50">

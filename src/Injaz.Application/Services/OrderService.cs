@@ -62,7 +62,7 @@ public class OrderService : IOrderService
         return MapToDto(createdOrder);
     }
 
-    public async Task<OrderDto> UpdateOrderStatusAsync(long orderId, OrderStatus newStatus, string? note = null, decimal? collectedAmount = null)
+    public async Task<OrderDto> UpdateOrderStatusAsync(long orderId, OrderStatus newStatus, string? note = null, decimal? collectedAmount = null, DateTime? serviceStartsAt = null, DateTime? serviceEndsAt = null)
     {
         var order = await _orderRepository.GetByIdAsync(orderId);
         if (order == null) throw new Exception($"Order with ID {orderId} not found.");
@@ -77,6 +77,10 @@ public class OrderService : IOrderService
         {
             order.Note = string.IsNullOrEmpty(order.Note) ? $"Cancellation Reason: {note}" : $"{order.Note}\nCancellation Reason: {note}";
         }
+
+        if (serviceStartsAt.HasValue) order.ServiceStartsAt = serviceStartsAt.Value;
+        if (serviceEndsAt.HasValue) order.ServiceEndsAt = serviceEndsAt.Value;
+
         await _orderRepository.UpdateAsync(order);
 
         if (newStatus == OrderStatus.Completed)

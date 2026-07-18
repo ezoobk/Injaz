@@ -11,9 +11,10 @@ import type { CompanyService } from '../types/service';
 import type { CompanyEmployee } from '../types/employee';
 import { OrderStatus } from '../types/order';
 import type { OrderDto, CreateOrderDto, OrderItemDto } from '../types/order';
-import { Plus, Clock, CheckCircle, Truck, X, Calendar, Info, MapPin, Phone, DollarSign, Users, Search, MoreHorizontal } from 'lucide-react';
+import { Plus, Clock, CheckCircle, Truck, X, Calendar, Info, MapPin, Phone, DollarSign, Users, Search, MoreHorizontal, List, LayoutGrid } from 'lucide-react';
 import SlideOver from '../components/SlideOver';
 import { useTranslation } from 'react-i18next';
+import { usePersistentViewMode } from '../hooks/usePersistentViewMode';
 
 const Orders: React.FC = () => {
   const { t } = useTranslation();
@@ -24,7 +25,8 @@ const Orders: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   // View & Pagination State
-  const [viewMode, setViewMode] = useState<'kanban' | 'schedule'>('kanban');
+  const [viewMode, setViewMode] = usePersistentViewMode<'kanban' | 'schedule'>('orders-view-mode', 'kanban');
+  const [scheduleViewMode, setScheduleViewMode] = usePersistentViewMode<'list' | 'card'>('orders-schedule-view-mode', 'card');
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchInput, setSearchInput] = useState('');
@@ -53,6 +55,8 @@ const Orders: React.FC = () => {
   // SlideOver State
   const [slideOverStatus, setSlideOverStatus] = useState<OrderStatus>(OrderStatus.Pending);
   const [collectedAmount, setCollectedAmount] = useState<string>('');
+  const [editedStartTime, setEditedStartTime] = useState<string>('');
+  const [editedEndTime, setEditedEndTime] = useState<string>('');
 
   useEffect(() => {
     if (selectedOrderDetails) {
@@ -66,6 +70,16 @@ const Orders: React.FC = () => {
       setSelectedCrewIds(selectedOrderDetails.employeeIds || []);
       setAssignDeliveryFee(selectedOrderDetails.deliveryFee?.toString() || '0');
       setAssignDeliveryFeeStrategy(selectedOrderDetails.deliveryFeeStrategy || 1);
+
+      const formatToLocalDatetime = (isoString: string) => {
+         if (!isoString) return '';
+         const date = new Date(isoString);
+         const pad = (n: number) => n.toString().padStart(2, '0');
+         return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      };
+      
+      setEditedStartTime(formatToLocalDatetime(selectedOrderDetails.serviceStartsAt));
+      setEditedEndTime(formatToLocalDatetime(selectedOrderDetails.serviceEndsAt));
     }
   }, [selectedOrderDetails, slideOverIntent]);
   
@@ -260,12 +274,14 @@ const Orders: React.FC = () => {
   const submitSlideOverAction = async () => {
     if (!selectedOrderDetails || !companyId) return;
     try {
-      if (slideOverStatus !== selectedOrderDetails.status || slideOverStatus === OrderStatus.Completed) {
+      if (slideOverStatus !== selectedOrderDetails.status || slideOverStatus === OrderStatus.Completed || editedStartTime || editedEndTime) {
         await updateOrderStatus(
           selectedOrderDetails.id, 
           slideOverStatus, 
           undefined, 
-          slideOverStatus === OrderStatus.Completed ? parseFloat(collectedAmount) : undefined
+          slideOverStatus === OrderStatus.Completed ? parseFloat(collectedAmount) : undefined,
+          editedStartTime ? editedStartTime : undefined,
+          editedEndTime ? editedEndTime : undefined
         );
       }
       
@@ -366,24 +382,24 @@ const Orders: React.FC = () => {
   const renderKanbanColumn = (title: string, columnOrders: OrderDto[], icon: React.ReactNode, statusVal: OrderStatus) => {
     const displayedOrders = columnOrders.slice(0, 4);
     return (
-    <div className="w-full flex flex-col bg-slate-50 rounded-xl p-4 border border-slate-200 h-full max-h-full overflow-hidden">
+    <div className="w-full flex flex-col bg-slate-50 rounded-xl p-4 border border-slate-200 h-fit md:h-full md:max-h-full">
       <div className="flex items-center justify-between mb-4 shrink-0">
         <h3 className="font-semibold text-slate-800 flex items-center">
           {icon} <span className="ms-2">{title}</span>
         </h3>
         <span className="bg-slate-200 text-slate-600 text-xs font-bold px-2 py-1 rounded-full">{columnOrders.length}</span>
       </div>
-      <div className="space-y-3 overflow-y-auto flex-1 pe-1">
+      <div className="overflow-y-auto overscroll-contain snap-y snap-mandatory flex flex-col gap-3 max-h-[350px] md:max-h-[calc(100vh-250px)] pb-6 pe-1 md:flex-1">
         {displayedOrders.map(order => (
-          <div key={order.id} onClick={() => handleOpenSlideOver(order)} className="bg-white p-4 rounded-lg shadow-sm border border-slate-100 hover:shadow-md transition-shadow cursor-pointer">
-            <div className="flex justify-between items-start mb-2">
-              <div className="flex items-center space-x-2">
-                <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded font-bold text-slate-800">{order.orderCode}</span>
-                <button onClick={(e) => { e.stopPropagation(); handleOpenSlideOver(order); }} className="text-slate-400 hover:text-purple-600 transition-colors">
+          <div key={order.id} onClick={() => handleOpenSlideOver(order)} className="snap-start w-full box-border bg-white p-4 rounded-lg shadow-sm border border-slate-100 hover:shadow-md transition-shadow cursor-pointer shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div className="flex items-center space-x-2 min-w-0">
+                <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded font-bold text-slate-800 truncate">{order.orderCode}</span>
+                <button onClick={(e) => { e.stopPropagation(); handleOpenSlideOver(order); }} className="text-slate-400 hover:text-purple-600 transition-colors shrink-0">
                   <Info size={14} />
                 </button>
               </div>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getStatusColor(order.status)}`}>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap shrink-0 ${getStatusColor(order.status)}`}>
                 {t(title.toLowerCase().replace(' ', ''))}
               </span>
             </div>
@@ -532,11 +548,19 @@ const Orders: React.FC = () => {
                 <option value={OrderStatus.Cancelled}>{t('cancelled')}</option>
               </select>
             </div>
+            <div className="ms-4 flex bg-slate-200 p-1 rounded-lg border border-slate-300">
+              <button onClick={() => setScheduleViewMode('list')} title="List View" className={`p-1.5 rounded-md transition-colors ${scheduleViewMode === 'list' ? 'bg-white shadow-sm text-purple-700' : 'text-slate-500 hover:text-slate-700'}`}>
+                <List size={18} />
+              </button>
+              <button onClick={() => setScheduleViewMode('card')} title="Card View" className={`p-1.5 rounded-md transition-colors ${scheduleViewMode === 'card' ? 'bg-white shadow-sm text-purple-700' : 'text-slate-500 hover:text-slate-700'}`}>
+                <LayoutGrid size={18} />
+              </button>
+            </div>
           </div>
           
           {/* Data Table */}
-          <div className="flex-1 overflow-auto">
-            <table className="w-full text-start border-collapse">
+          <div className="flex-1 overflow-auto p-4">
+            <table className={`w-full text-start border-collapse ${scheduleViewMode === 'list' ? 'hidden md:table' : 'hidden'}`}>
               <thead className="bg-slate-50 sticky top-0 z-10 shadow-sm">
                 <tr>
                   <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200">{t('orderCode')}</th>
@@ -620,6 +644,86 @@ const Orders: React.FC = () => {
                 )}
               </tbody>
             </table>
+
+            <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ${scheduleViewMode === 'list' ? 'md:hidden' : ''}`}>
+              {orders.length === 0 ? (
+                 <div className="col-span-full py-12 text-center text-slate-500 font-medium">{t('noOrdersFound')}</div>
+              ) : (
+                 orders.map(order => (
+                   <div key={`card-${order.id}`} className="border border-slate-200 rounded-xl p-4 flex flex-col justify-between hover:border-purple-300 hover:shadow-md transition-all bg-white">
+                     <div className="flex justify-between items-start mb-3">
+                       <div>
+                         <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('orderCode')}</span>
+                         <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded font-bold text-slate-800" dir="ltr">{order.orderCode}</span>
+                       </div>
+                       <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${getStatusColor(order.status)}`}>
+                         {t((Object.keys(OrderStatus).find(key => OrderStatus[key as keyof typeof OrderStatus] === order.status) || '').toLowerCase())}
+                       </span>
+                     </div>
+                     
+                     <div className="mb-4">
+                       <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('customer')}</span>
+                       <div className="text-sm font-medium text-slate-700">{order.customerName}</div>
+                       {order.latitude != null && order.longitude != null && (
+                         <a 
+                           href={`https://maps.google.com/?q=${order.latitude},${order.longitude}`} 
+                           target="_blank" 
+                           rel="noopener noreferrer"
+                           onClick={e => e.stopPropagation()}
+                           className="text-blue-600 hover:text-blue-800 flex items-center gap-1 text-[11px] font-semibold mt-1"
+                         >
+                           <MapPin size={10} /> {t('viewOnMaps', 'View on Maps')}
+                         </a>
+                       )}
+                     </div>
+
+                     <div className="mb-4">
+                        <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('crewDriver')}</span>
+                        <div className="flex flex-col space-y-1">
+                           {order.crew && order.crew.length > 0 ? (
+                             <div className="flex items-center text-slate-700 text-sm">
+                               <Users size={12} className="me-1.5" />
+                               <span className="font-medium">{t('countAssigned', { count: order.crew.length })}</span>
+                             </div>
+                           ) : (
+                             <div className="flex items-center text-slate-400 italic text-sm">
+                               <Users size={12} className="me-1.5" />
+                               <span>{t('noCrew')}</span>
+                             </div>
+                           )}
+                           <div className="text-xs flex items-center text-slate-500">
+                             <Truck size={12} className={`me-1.5 ${order.driverId ? 'text-indigo-500' : ''}`} />
+                             {order.driverId ? t('driverDispatched') : t('noDriver')}
+                           </div>
+                         </div>
+                     </div>
+
+                     <div className="flex justify-between items-end mt-2 pt-4 border-t border-slate-100">
+                       <div>
+                         <span className="block text-xs font-bold text-slate-500 uppercase mb-1">{t('serviceDate')}</span>
+                         <span className="text-sm font-bold text-slate-600" dir="ltr">
+                           {new Date(order.serviceStartsAt).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })}
+                         </span>
+                       </div>
+                       <div className="flex items-center justify-end space-x-2">
+                         {(order.status === OrderStatus.Pending || order.status === OrderStatus.Confirmed) && (
+                           <button onClick={(e) => { e.stopPropagation(); handleOpenSlideOver(order); }} className="px-3 py-1.5 bg-purple-600 text-white text-xs font-bold rounded-md hover:bg-purple-700 shadow-sm transition-colors">
+                             {order.employeeIds && order.employeeIds.length > 0 ? t('editCrew') : t('assignCrew')}
+                           </button>
+                         )}
+                         <button 
+                           onClick={() => handleOpenSlideOver(order)}
+                           className="p-1.5 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-md transition-colors"
+                           title={t('viewDetails')}
+                         >
+                           <MoreHorizontal size={18} />
+                         </button>
+                       </div>
+                     </div>
+                   </div>
+                 ))
+              )}
+            </div>
           </div>
           
           {/* Enhanced Pagination Controls */}
@@ -809,8 +913,13 @@ const Orders: React.FC = () => {
                 </div>
                 <div className="pt-2 mt-2 border-t border-slate-200">
                   <div className="text-sm text-gray-900 mb-1">{selectedOrderDetails.customerAddress}</div>
-                  {selectedOrderDetails.customerAddressUrl && (
-                    <a href={selectedOrderDetails.customerAddressUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-purple-600 hover:underline inline-flex items-center font-medium">
+                  {(selectedOrderDetails.customerAddressUrl || (selectedOrderDetails.latitude != null && selectedOrderDetails.longitude != null)) && (
+                    <a 
+                      href={selectedOrderDetails.customerAddressUrl || `https://www.google.com/maps?q=${selectedOrderDetails.latitude},${selectedOrderDetails.longitude}`} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="text-xs text-purple-600 hover:underline inline-flex items-center font-medium"
+                    >
                       <MapPin size={12} className="me-1" /> {t('viewOnMap')}
                     </a>
                   )}
@@ -821,12 +930,22 @@ const Orders: React.FC = () => {
             {/* Timing & Notes */}
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <span className="text-[10px] uppercase font-bold text-slate-500 block mb-1">{t('startTime')}</span>
-                <span className="text-xs font-semibold text-gray-900"><div dir="ltr" className="inline-block text-start">{new Date(selectedOrderDetails.serviceStartsAt).toLocaleString()}</div></span>
+                <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">{t('startTime')}</label>
+                <input 
+                  type="datetime-local" 
+                  value={editedStartTime}
+                  onChange={(e) => setEditedStartTime(e.target.value)}
+                  className="w-full text-xs font-semibold text-gray-900 bg-white border border-slate-200 rounded px-2 py-1 outline-none focus:ring-1 focus:ring-indigo-500" 
+                />
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <span className="text-[10px] uppercase font-bold text-slate-500 block mb-1">{t('endTime')}</span>
-                <span className="text-xs font-semibold text-gray-900"><div dir="ltr" className="inline-block text-start">{new Date(selectedOrderDetails.serviceEndsAt).toLocaleString()}</div></span>
+                <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">{t('endTime')}</label>
+                <input 
+                  type="datetime-local" 
+                  value={editedEndTime}
+                  onChange={(e) => setEditedEndTime(e.target.value)}
+                  className="w-full text-xs font-semibold text-gray-900 bg-white border border-slate-200 rounded px-2 py-1 outline-none focus:ring-1 focus:ring-indigo-500" 
+                />
               </div>
             </div>
             
