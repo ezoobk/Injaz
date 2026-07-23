@@ -128,7 +128,7 @@ const Tenants: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center flex-wrap gap-4">
         <h1 className="text-2xl font-bold text-gray-900 flex items-center">
           <Building2 className="me-2 text-indigo-600" /> {t('tenantManagement')}
         </h1>
@@ -143,7 +143,7 @@ const Tenants: React.FC = () => {
           </div>
           <button
             onClick={() => handleOpenModal()}
-            className="bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center hover:bg-indigo-700 transition-colors shadow-sm"
+            className="bg-indigo-600 text-white px-3 md:px-4 py-2 rounded-lg flex items-center hover:bg-indigo-700 transition-colors shadow-sm whitespace-nowrap text-sm md:text-base"
           >
             <Plus size={20} className="me-2" /> {t('addNewTenant')}
           </button>

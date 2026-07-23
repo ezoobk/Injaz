@@ -85,7 +85,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({ onLocationSelect }) => 
     <div className="flex flex-col space-y-2 relative">
       <div className="mb-1">
         <label className="block text-sm font-bold text-gray-700">
-          {t('pinLocation', 'Pin your exact location')} <span className="text-red-500">*</span>
+          {t('pinLocation')} <span className="text-red-500">*</span>
         </label>
       </div>
 
@@ -124,7 +124,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({ onLocationSelect }) => 
       
       <p className="text-xs text-gray-500 font-medium flex items-center mt-2">
         <MapPin size={14} className="me-1.5 text-indigo-500" />
-        {t('dragMapHelper', 'Drag the map to pinpoint your exact location.')}
+        {t('dragMapHelper')}
       </p>
     </div>
   );

@@ -11,7 +11,7 @@ import type { CompanyService } from '../types/service';
 import type { CompanyEmployee } from '../types/employee';
 import { OrderStatus } from '../types/order';
 import type { OrderDto, CreateOrderDto, OrderItemDto } from '../types/order';
-import { Plus, Clock, CheckCircle, Truck, X, Calendar, Info, MapPin, Phone, DollarSign, Users, Search, MoreHorizontal, List, LayoutGrid } from 'lucide-react';
+import { Plus, Clock, CheckCircle, Truck, X, Calendar, Info, MapPin, Phone, DollarSign, Users, Search, MoreHorizontal, List, LayoutGrid, Clipboard, Check } from 'lucide-react';
 import SlideOver from '../components/SlideOver';
 import { useTranslation } from 'react-i18next';
 import { usePersistentViewMode } from '../hooks/usePersistentViewMode';
@@ -57,6 +57,56 @@ const Orders: React.FC = () => {
   const [collectedAmount, setCollectedAmount] = useState<string>('');
   const [editedStartTime, setEditedStartTime] = useState<string>('');
   const [editedEndTime, setEditedEndTime] = useState<string>('');
+  const [isCopied, setIsCopied] = useState(false);
+
+  const generateOrderSummary = (order: OrderDto, userRole: string) => {
+    const isAdmin = userRole === 'Admin' || userRole === 'CompanyAdmin';
+    
+    let summary = `*رقم الطلب:* ${order.orderCode}\n`;
+    summary += `*العميل:* ${order.customerName} - ${order.customerPhone}\n`;
+    summary += `*العنوان:* ${order.customerAddress}\n`;
+    
+    if (order.latitude != null && order.longitude != null) {
+      summary += `*رابط الخريطة:* https://maps.google.com/?q=${order.latitude},${order.longitude}\n`;
+    }
+    
+    summary += `\n*الخدمات:*\n`;
+    order.items?.forEach(item => {
+      if (isAdmin) {
+        summary += `- ${item.serviceName} (x${item.quantity}): $${(item.price * item.quantity).toFixed(2)}\n`;
+      } else {
+        summary += `- ${item.serviceName} (x${item.quantity})\n`;
+      }
+    });
+    
+    if (isAdmin) {
+      summary += `\n*التوصيل مشمول:* ${order.deliveryIncluded ? 'نعم' : 'لا'}\n`;
+    }
+    
+    if (order.employeeIds && order.employeeIds.length > 0) {
+      summary += `\n*فريق العمل (Crew):*\n`;
+      order.employeeIds.forEach(empId => {
+        const emp = employees.find(e => e.id === empId);
+        if (emp) {
+          summary += `- ${emp.firstName} ${emp.lastName} - ${emp.phoneNumber}\n`;
+          if (emp.employeeAddressUrl) {
+            summary += `  الخريطة: ${emp.employeeAddressUrl}\n`;
+          }
+        }
+      });
+    }
+    
+    return summary;
+  };
+
+  const handleCopyOrderDetails = (order: OrderDto) => {
+    if (!currentUser) return;
+    const text = generateOrderSummary(order, currentUser.role);
+    navigator.clipboard.writeText(text).then(() => {
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    });
+  };
 
   useEffect(() => {
     if (selectedOrderDetails) {
@@ -727,7 +777,7 @@ const Orders: React.FC = () => {
           </div>
           
           {/* Enhanced Pagination Controls */}
-          <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
+          <div className="p-4 pb-12 md:pb-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
             <span className="text-sm font-medium text-slate-600">
               {t('showingPage')} <span className="font-bold text-slate-900">{page}</span> {t('of')} <span className="font-bold text-slate-900">{totalPages}</span>
             </span>
@@ -753,8 +803,8 @@ const Orders: React.FC = () => {
 
       {/* Manual Order Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 overflow-y-auto">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl my-8 overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto flex flex-col">
             <div className="flex justify-between items-center px-6 py-4 bg-slate-50 border-b border-slate-100">
               <h3 className="text-lg font-bold text-gray-900">{t('createManualOrder')}</h3>
               <button onClick={handleCloseModal} className="text-gray-400 hover:text-gray-600 transition-colors">
@@ -816,27 +866,27 @@ const Orders: React.FC = () => {
                       {services.map(svc => {
                         const isSelected = selectedServices.some(s => s.serviceId === svc.id);
                         return (
-                          <div key={svc.id} className={`p-3 border rounded-lg transition-colors ${isSelected ? 'border-purple-500 bg-purple-50' : 'border-gray-200 hover:border-purple-300'}`}>
-                            <div className="flex justify-between items-center">
-                              <label className="flex items-center space-x-3 cursor-pointer flex-1">
-                                <input type="checkbox" checked={isSelected} onChange={() => handleServiceToggle(svc)} className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded" />
-                                <div>
-                                  <span className="block text-sm font-medium text-gray-900">{svc.serviceName}</span>
-                                  <span className="block text-xs text-gray-500">${svc.price}</span>
-                                </div>
-                              </label>
-                              {isSelected && (
-                                <div className="flex items-center ms-4">
-                                  <label className="text-xs text-gray-500 me-2">{t('qty')}</label>
-                                  <input 
-                                    type="number" min="1" 
-                                    value={selectedServices.find(s => s.serviceId === svc.id)?.quantity || 1}
-                                    onChange={e => updateServiceQuantity(svc.id, parseInt(e.target.value))}
-                                    className="w-16 px-2 py-1 text-sm border border-gray-300 rounded"
-                                  />
-                                </div>
-                              )}
-                            </div>
+                          <div key={svc.id} className={`border rounded-md w-full transition-colors ${isSelected ? 'border-purple-500 bg-purple-50' : 'border-gray-200 hover:border-purple-300'}`}>
+                            <label className="flex flex-row items-center justify-between p-3 cursor-pointer w-full gap-4">
+                              <div className="flex flex-col flex-1">
+                                <span className="block text-sm font-medium text-gray-900">{svc.serviceName}</span>
+                                <span className="block text-xs text-gray-500">${svc.price}</span>
+                              </div>
+                              <div className="flex items-center gap-4 shrink-0">
+                                {isSelected && (
+                                  <div className="flex items-center shrink-0" onClick={e => e.preventDefault()}>
+                                    <label className="text-xs text-gray-500 me-2">{t('qty')}</label>
+                                    <input 
+                                      type="number" min="1" 
+                                      value={selectedServices.find(s => s.serviceId === svc.id)?.quantity || 1}
+                                      onChange={e => updateServiceQuantity(svc.id, parseInt(e.target.value))}
+                                      className="w-16 px-2 py-1 text-sm border border-gray-300 rounded"
+                                    />
+                                  </div>
+                                )}
+                                <input type="checkbox" checked={isSelected} onChange={() => handleServiceToggle(svc)} className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded shrink-0" />
+                              </div>
+                            </label>
                           </div>
                         );
                       })}
@@ -867,13 +917,22 @@ const Orders: React.FC = () => {
         isOpen={!!selectedOrderDetails}
         onClose={handleCloseSlideOver}
         title={
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-3 w-full">
             <span>{t('order')} <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded text-slate-800">{selectedOrderDetails?.orderCode}</span></span>
             {selectedOrderDetails?.source === 1 && (
               <span className="text-xs bg-indigo-50 text-indigo-700 px-2 py-1 rounded font-bold border border-indigo-100">{t('originDashboard')}</span>
             )}
             {selectedOrderDetails?.source === 2 && (
               <span className="text-xs bg-emerald-50 text-emerald-700 px-2 py-1 rounded font-bold border border-emerald-100">{t('originWeb')}</span>
+            )}
+            {selectedOrderDetails && (
+              <button 
+                onClick={() => handleCopyOrderDetails(selectedOrderDetails)} 
+                title={t('copyOrderDetails', 'Copy Order Details')}
+                className="p-1.5 ms-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+              >
+                {isCopied ? <Check size={18} className="text-green-600" /> : <Clipboard size={18} />}
+              </button>
             )}
           </div>
         }

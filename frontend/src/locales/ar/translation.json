@@ -416,5 +416,11 @@
   "batchReference": "رقم المرجع",
   "totalPaid": "إجمالي الدفع",
   "search": "بحث",
+  "requestedDate": "تاريخ الموعد",
+  "exactLocation": "الموقع الدقيق",
+  "pinpointLocation": "يرجى تحديد موقعك بدقة",
+  "orderNotes": "ملاحظات الطلب",
+  "back": "رجوع",
+  "nextStep": "الخطوة التالية",
   "clearFilters": "مسح التصفية"
 }

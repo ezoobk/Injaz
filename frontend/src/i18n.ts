@@ -17,7 +17,8 @@ i18n
         translation: arTranslation,
       },
     },
-    fallbackLng: 'en',
+    lng: 'ar',
+    fallbackLng: 'ar',
     interpolation: {
       escapeValue: false,
     },

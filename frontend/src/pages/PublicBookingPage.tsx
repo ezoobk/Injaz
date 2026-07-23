@@ -200,15 +200,15 @@ const PublicBookingPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center py-12 px-4 sm:px-6 lg:px-8">
+    <div dir={i18n.language === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-gray-50 flex flex-col items-center py-12 px-4 sm:px-6 lg:px-8">
       {/* Language Toggle */}
       <div className="absolute top-4 end-4">
         <button 
-          onClick={toggleLanguage}
+          onClick={() => i18n.changeLanguage(i18n.language === 'ar' ? 'en' : 'ar')}
           className="flex items-center space-x-2 space-x-reverse bg-white text-gray-700 px-4 py-2 rounded-full shadow-sm hover:shadow-md transition-shadow border border-gray-200 font-medium"
         >
           <Languages size={18} className="me-2" />
-          <span>{i18n.language.startsWith('ar') ? 'English' : 'عربي'}</span>
+          <span>{i18n.language === 'ar' ? 'English' : 'العربية'}</span>
         </button>
       </div>
 
@@ -304,28 +304,30 @@ const PublicBookingPage: React.FC = () => {
                       key={svc.serviceId}
                       className={`relative p-4 rounded-2xl border-2 transition-all duration-200 ${
                         isSelected 
-                          ? 'border-indigo-600 bg-indigo-50/50 shadow-md transform scale-[1.02]' 
+                          ? 'border-indigo-600 bg-indigo-50 shadow-md transform scale-[1.02]' 
                           : 'border-gray-200 bg-white hover:border-indigo-300 hover:shadow-sm'
                       }`}
                     >
-                      <div className="cursor-pointer" onClick={() => handleServiceToggle(svc.serviceId)}>
-                        {isSelected && (
-                          <div className="absolute top-3 end-3 text-indigo-600">
-                            <CheckCircle2 size={20} fill="currentColor" className="text-white" />
+                      <div className="cursor-pointer flex justify-between items-start" onClick={() => handleServiceToggle(svc.serviceId)}>
+                        <div className="pe-3">
+                          <h4 className={`font-bold text-base ${isSelected ? 'text-indigo-900' : 'text-gray-900'}`}>
+                            {svc.name}
+                          </h4>
+                          <p className="text-sm text-gray-500 mt-1 line-clamp-2">{svc.description}</p>
+                          <div className="mt-3 text-indigo-600 font-black text-lg">
+                            ${svc.basePrice.toFixed(2)}
                           </div>
-                        )}
-                        <h4 className={`font-bold text-base ${isSelected ? 'text-indigo-900' : 'text-gray-900'}`}>
-                          {svc.name}
-                        </h4>
-                        <p className="text-sm text-gray-500 mt-1 line-clamp-2">{svc.description}</p>
-                        <div className="mt-3 text-indigo-600 font-black text-lg">
-                          ${svc.basePrice.toFixed(2)}
+                        </div>
+                        <div className="flex-shrink-0 mt-1">
+                          <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${isSelected ? 'border-indigo-600 bg-indigo-600' : 'border-gray-300'}`}>
+                            {isSelected && <CheckCircle2 size={16} className="text-white" />}
+                          </div>
                         </div>
                       </div>
                       
                       {isSelected && selection && (
                         <div className="mt-3 flex items-center justify-between border-t border-indigo-200 pt-3">
-                          <span className="text-sm font-bold text-indigo-900">{t('quantity', 'Quantity')}</span>
+                          <span className="text-sm font-bold text-indigo-900">{t('quantity')}</span>
                           <div className="flex items-center space-x-3 bg-white rounded-lg border border-indigo-200 p-1">
                             <button 
                               type="button"
@@ -362,7 +364,7 @@ const PublicBookingPage: React.FC = () => {
               <h3 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">{t('schedule', 'Schedule')}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">{t('requestedDate', 'Requested Date')}</label>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">{t('requestedDate')}</label>
                   <div className="relative">
                     <div className="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none text-gray-400">
                       <Calendar size={18} />
@@ -373,7 +375,7 @@ const PublicBookingPage: React.FC = () => {
                       min={getMinDate()}
                       value={requestedDate}
                       onChange={handleDateChange}
-                      className={`block w-full ps-10 border-gray-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 shadow-sm py-2.5 bg-gray-50 hover:bg-white transition-colors`}
+                      className={`block w-full ps-10 border-gray-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 shadow-sm py-2.5 bg-gray-50 hover:bg-white transition-colors [&::-webkit-calendar-picker-indicator]:hidden`}
                     />
                   </div>
                 </div>
@@ -404,7 +406,7 @@ const PublicBookingPage: React.FC = () => {
                 onClick={handleNextStep}
                 className={`w-full flex items-center justify-center py-4 px-8 border border-transparent rounded-xl shadow-lg text-lg font-bold text-white transition-all bg-indigo-600 hover:bg-indigo-700 hover:shadow-indigo-500/30`}
               >
-                {t('nextStep', 'Next Step')} <ArrowRight className="ms-2" size={20} />
+                {t('nextStep')} <ArrowRight className="ms-2" size={20} />
               </button>
             </div>
             
@@ -413,8 +415,8 @@ const PublicBookingPage: React.FC = () => {
               <>
                 {/* Step 2: Exact Location & Order Notes */}
                 <div>
-                  <h3 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">{t('exactLocation', 'Exact Location')}</h3>
-                  <p className="text-sm text-gray-500 mb-4">{t('pinpointLocation', 'Please pinpoint your exact location on the map so our team can find you easily.')}</p>
+                  <h3 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">{t('exactLocation')}</h3>
+                  <p className="text-sm text-gray-500 mb-4">{t('pinpointLocation')}</p>
                   <div className="h-[350px] mb-6 rounded-xl overflow-hidden border border-gray-200 relative z-0">
                     <LocationPicker 
                       onLocationSelect={(lat, lng) => setCoordinates({ lat, lng })}
@@ -423,7 +425,7 @@ const PublicBookingPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">{t('orderNotes', 'Order Notes / Special Requests')}</h3>
+                  <h3 className="text-lg font-bold text-gray-900 mb-4 border-b pb-2">{t('orderNotes')}</h3>
                   <div className="relative">
                     <div className="absolute top-3 start-3 text-gray-400">
                       <FileText size={18} />
@@ -433,7 +435,7 @@ const PublicBookingPage: React.FC = () => {
                       value={orderNotes}
                       onChange={e => setOrderNotes(e.target.value)}
                       className="block w-full ps-10 border-gray-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 shadow-sm py-3 bg-gray-50 hover:bg-white transition-colors"
-                      placeholder={t('orderNotesPlaceholder', 'Please specify your preferred exact time or any special instructions for the team.')}
+                      placeholder={t('orderNotesPlaceholder')}
                     />
                   </div>
                 </div>
@@ -445,7 +447,7 @@ const PublicBookingPage: React.FC = () => {
                     onClick={() => setCurrentStep(1)}
                     className="flex-1 flex items-center justify-center py-4 px-4 border border-gray-300 rounded-xl shadow-sm text-lg font-bold text-gray-700 transition-all bg-white hover:bg-gray-50"
                   >
-                    <ArrowLeft className="me-2" size={20} /> {t('back', 'Back')}
+                    <ArrowLeft className="me-2" size={20} /> {t('back')}
                   </button>
                   <button
                     type="submit"

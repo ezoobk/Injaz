@@ -9,7 +9,7 @@ import { getActiveDriversLookup } from '../api/drivers';
 import { getAllUsers, type UserResponseDto } from '../api/users';
 import type { DriverDto } from '../types/driver';
 import { OrderStatus, type OrderDto } from '../types/order';
-import { Globe, MapPin, Calendar, Truck, CheckCircle, Clock, Users, X, Info, Phone, DollarSign, Search, MoreHorizontal, List, LayoutGrid } from 'lucide-react';
+import { Globe, MapPin, Calendar, Truck, CheckCircle, Clock, Users, X, Info, Phone, DollarSign, Search, MoreHorizontal, List, LayoutGrid, Clipboard, Check } from 'lucide-react';
 import SlideOver from '../components/SlideOver';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
@@ -54,6 +54,55 @@ const GlobalOrders: React.FC = () => {
   const [collectedAmount, setCollectedAmount] = useState<string>('');
   const [editedStartTime, setEditedStartTime] = useState<string>('');
   const [editedEndTime, setEditedEndTime] = useState<string>('');
+  const [isCopied, setIsCopied] = useState(false);
+
+  const generateOrderSummary = (order: OrderDto, userRole: string) => {
+    const isAdmin = userRole === 'Admin' || userRole === 'CompanyAdmin' || userRole === 'SuperAdmin';
+    
+    let summary = `*رقم الطلب:* ${order.orderCode}\n`;
+    summary += `*العميل:* ${order.customerName} - ${order.customerPhone}\n`;
+    summary += `*العنوان:* ${order.customerAddress}\n`;
+    
+    if (order.latitude != null && order.longitude != null) {
+      summary += `*رابط الخريطة:* https://maps.google.com/?q=${order.latitude},${order.longitude}\n`;
+    }
+    
+    summary += `\n*الخدمات:*\n`;
+    order.items?.forEach(item => {
+      if (isAdmin) {
+        summary += `- ${item.serviceName} (x${item.quantity}): $${(item.price * item.quantity).toFixed(2)}\n`;
+      } else {
+        summary += `- ${item.serviceName} (x${item.quantity})\n`;
+      }
+    });
+    
+    // Global orders might not have deliveryIncluded bool or we can omit it if not present
+    // Just omitting it since it's GlobalOrders, but if available:
+    if (isAdmin && order.deliveryFee !== undefined) {
+      // we can optionally include delivery fee logic
+    }
+    
+    if (order.crew && order.crew.length > 0) {
+      summary += `\n*فريق العمل (Crew):*\n`;
+      order.crew.forEach(emp => {
+        summary += `- ${emp.name} - ${emp.phoneNumber}\n`;
+        if (emp.employeeAddressUrl) {
+          summary += `  الخريطة: ${emp.employeeAddressUrl}\n`;
+        }
+      });
+    }
+    
+    return summary;
+  };
+
+  const handleCopyOrderDetails = (order: OrderDto) => {
+    if (!currentUser) return;
+    const text = generateOrderSummary(order, currentUser.role);
+    navigator.clipboard.writeText(text).then(() => {
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    });
+  };
 
   // Override State
   const [isEditingDelivery, setIsEditingDelivery] = useState(false);
@@ -734,7 +783,7 @@ const GlobalOrders: React.FC = () => {
           </div>
           
           {/* Enhanced Pagination Controls */}
-          <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
+          <div className="p-4 pb-12 md:pb-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
             <span className="text-sm font-medium text-slate-600">
               {t('showingPage')} <span className="font-bold text-slate-900">{page}</span> {t('of')} <span className="font-bold text-slate-900">{totalPages}</span>
             </span>
@@ -766,13 +815,22 @@ const GlobalOrders: React.FC = () => {
         isOpen={!!selectedOrderDetails}
         onClose={handleCloseSlideOver}
         title={
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-3 w-full">
             <span>{t('order')} <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded text-slate-800">{selectedOrderDetails?.orderCode}</span></span>
             {selectedOrderDetails?.source === 1 && (
               <span className="text-xs bg-indigo-50 text-indigo-700 px-2 py-1 rounded font-bold border border-indigo-100">{t('originDashboard')}</span>
             )}
             {selectedOrderDetails?.source === 2 && (
               <span className="text-xs bg-emerald-50 text-emerald-700 px-2 py-1 rounded font-bold border border-emerald-100">{t('originWeb')}</span>
+            )}
+            {selectedOrderDetails && (
+              <button 
+                onClick={() => handleCopyOrderDetails(selectedOrderDetails)} 
+                title={t('copyOrderDetails', 'Copy Order Details')}
+                className="p-1.5 ms-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+              >
+                {isCopied ? <Check size={18} className="text-green-600" /> : <Clipboard size={18} />}
+              </button>
             )}
           </div>
         }

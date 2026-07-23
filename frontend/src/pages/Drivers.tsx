@@ -146,41 +146,43 @@ const Drivers: React.FC = () => {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{t('fleetDrivers')}</h1>
           <p className="text-gray-600 mt-1">{t('manageGlobalDrivers')}</p>
         </div>
-        <div className="flex items-center space-x-4">
-          <div className="flex items-center space-x-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full lg:w-auto">
+          <div className="flex items-center w-full gap-2">
             <input 
               type="text" 
               placeholder={t('searchDrivers', 'Search drivers...')} 
               value={searchInput} 
               onChange={(e) => setSearchInput(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 w-64"
+              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 min-w-0"
             />
             <button 
               onClick={() => { setSearchTerm(searchInput); setCurrentPage(1); }} 
-              className="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg font-bold border border-gray-200 hover:bg-gray-200 transition-colors"
+              className="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg font-bold border border-gray-200 hover:bg-gray-200 transition-colors whitespace-nowrap shrink-0"
             >
               {t('search', 'Search')}
             </button>
           </div>
-          <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
-            <button onClick={() => setViewMode('list')} title="List View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
-              <List size={18} />
-            </button>
-            <button onClick={() => setViewMode('card')} title="Card View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'card' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
-              <LayoutGrid size={18} />
+          <div className="flex items-center gap-4 justify-between sm:justify-start w-full sm:w-auto">
+            <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200 shrink-0">
+              <button onClick={() => setViewMode('list')} title="List View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                <List size={18} />
+              </button>
+              <button onClick={() => setViewMode('card')} title="Card View" className={`p-1.5 rounded-md transition-colors ${viewMode === 'card' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                <LayoutGrid size={18} />
+              </button>
+            </div>
+            <button
+              onClick={() => handleOpenModal()}
+              className="bg-indigo-600 text-white px-3 md:px-4 py-2 rounded-lg flex items-center shadow hover:bg-indigo-700 transition-colors whitespace-nowrap shrink-0 text-sm md:text-base"
+            >
+              <Plus size={20} className="me-1 md:me-2" /> {t('addNewDriver')}
             </button>
           </div>
-          <button
-            onClick={() => handleOpenModal()}
-            className="bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center shadow hover:bg-indigo-700 transition-colors"
-          >
-            <Plus size={20} className="me-2" /> {t('addNewDriver')}
-          </button>
         </div>
       </div>
 
